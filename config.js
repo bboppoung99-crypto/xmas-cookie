@@ -3,10 +3,10 @@
  * ===================================================== */
 window.SHOP_CONFIG = {
   // 가게 / 시즌 정보
-  shopName: "오븐 쿠키샵",
+  shopName: "빵빵상점",
   seasonTitle: "Christmas Cookie Box",
-  seasonSubtitle: "따뜻한 오븐에서 구운 크리스마스 한정 쿠키 🎄",
-  orderPeriod: "12/3(목) ~ 12/18(금) 주문 마감 · 12/21(월)부터 순차 발송",
+  seasonSubtitle: "귀여운 크리스마스 한정 쿠키🎄",
+  orderPeriod: "주문 건 모두 12/21(월) 발송",
 
   // Google Apps Script 웹앱 URL (README 2단계 참고)
   // 비워두면 '데모 모드'로 동작합니다 (주문이 내 브라우저에만 저장됨).
