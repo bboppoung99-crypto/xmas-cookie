@@ -11,12 +11,10 @@
 
 // ⚠️ config.js 의 products 와 id·가격을 똑같이 맞춰주세요. (금액은 서버 기준으로 계산됩니다)
 const PRODUCTS = {
-  gingerbread: { name: '진저브레드맨 쿠키', price: 3500 },
-  tree:        { name: '트리 아이싱 쿠키', price: 4000 },
-  snowman:     { name: '눈사람 쿠키', price: 4000 },
-  santa:       { name: '산타 쿠키', price: 4500 },
-  snowball:    { name: '스노우볼 쿠키 (6개입)', price: 6500 },
-  giftbox:     { name: '크리스마스 선물 박스', price: 28000 },
+  kitty:    { name: '키티 쿠키', price: 25000 },
+  fairy:    { name: '크리스마스 요정 쿠키', price: 23000 },
+  ornament: { name: '크리스마스 오너먼트 쿠키', price: 30000 },
+  custom:   { name: '개인결제창', price: 100 },
 };
 
 const SHIPPING = { base: 3500, jeju: 4500, freeOver: 100000 };

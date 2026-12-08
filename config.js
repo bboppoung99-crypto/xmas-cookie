@@ -37,11 +37,9 @@ window.SHOP_CONFIG = {
   //  - image: 사진 주소(비우면 emoji 표시). 예: "images/gingerbread.jpg"
   //  - soldOut: true 로 바꾸면 품절 표시
   products: [
-    { id: "gingerbread", name: "진저브레드맨 쿠키", desc: "시나몬·생강 향이 가득한 크리스마스 대표 쿠키", price: 3500, emoji: "🍪", image: "", soldOut: false },
-    { id: "tree",        name: "트리 아이싱 쿠키",   desc: "초록 아이싱과 스프링클로 꾸민 트리 쿠키",       price: 4000, emoji: "🎄", image: "", soldOut: false },
-    { id: "snowman",     name: "눈사람 쿠키",        desc: "바닐라 버터 쿠키 위에 하얀 눈사람",             price: 4000, emoji: "⛄", image: "", soldOut: false },
-    { id: "santa",       name: "산타 쿠키",          desc: "딸기 아이싱으로 그린 산타 얼굴",                 price: 4500, emoji: "🎅", image: "", soldOut: false },
-    { id: "snowball",    name: "스노우볼 쿠키 (6개입)", desc: "슈가파우더를 듬뿍 입힌 호두 스노우볼",       price: 6500, emoji: "❄️", image: "", soldOut: false },
-    { id: "giftbox",     name: "크리스마스 선물 박스", desc: "인기 쿠키 8종 + 리본 포장 + 메시지 카드",     price: 28000, emoji: "🎁", image: "", soldOut: false },
+    { id: "kitty",    name: "키티 쿠키",                desc: "", price: 25000, emoji: "🐱", image: "", soldOut: false },
+    { id: "fairy",    name: "크리스마스 요정 쿠키",      desc: "", price: 23000, emoji: "🧚", image: "", soldOut: false },
+    { id: "ornament", name: "크리스마스 오너먼트 쿠키",  desc: "", price: 30000, emoji: "🎄", image: "", soldOut: false },
+    { id: "custom",   name: "개인결제창",                desc: "", price: 100,   emoji: "💳", image: "", soldOut: false },
   ],
 };
