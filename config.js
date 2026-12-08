@@ -10,7 +10,7 @@ window.SHOP_CONFIG = {
 
   // Google Apps Script 웹앱 URL (README 2단계 참고)
   // 비워두면 '데모 모드'로 동작합니다 (주문이 내 브라우저에만 저장됨).
-  API_URL: "https://script.google.com/macros/s/AKfycbzZUKfZkR3Des-A2mR8QX90iEFnXgfncHDz5uK_AQ_lC9eLG2AdbSDOMif9CCprwRLK/exec",
+  API_URL: "https://script.google.com/macros/s/AKfycbysSly6F41M25yjgJWKXxrmJvRUlmFXzWwZn26MCCEnPpTiSoHaIwIJaOGmxo6ZNITj/exec",
 
   // 입금 계좌
   bank: {
