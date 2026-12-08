@@ -138,6 +138,8 @@ input[readonly] { background: #f6f1ea; }
 .name-warning strong { display: block; font-family: "Jua", "Gowun Dodum", sans-serif; font-weight: 400; font-size: 1.15rem; color: var(--red-dark); margin-bottom: 4px; }
 .name-warning p { margin: 0; font-size: .92rem; line-height: 1.55; }
 .name-warning b { color: var(--red-dark); }
+.ship-date p { margin: 0; }
+.ship-date b { color: var(--red); }
 .error { color: var(--red); font-size: .9rem; margin: 8px 0; }
 
 /* 버튼 */
