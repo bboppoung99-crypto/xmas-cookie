@@ -110,6 +110,7 @@
   function renderOrder() {
     $("#orderDone").hidden = true;
     form.hidden = false;
+    $("#submitBox").hidden = false;
     const list = items();
     $("#orderItems").innerHTML = list.length
       ? list.map((i) => `<li><span>${esc(i.name)} × ${i.qty}</span><span>${won(i.price * i.qty)}</span></li>`).join("")
@@ -194,6 +195,7 @@
       $("#doneName2").textContent = `'${payload.name}'`;
       $("#doneTotal").textContent = won(res.total);
       form.hidden = true;
+      $("#submitBox").hidden = true;
       $("#orderDone").hidden = false;
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (ex) {

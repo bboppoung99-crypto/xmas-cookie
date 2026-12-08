@@ -45,13 +45,23 @@
 
     <!-- ② 주문하기 -->
     <section id="tab-order" class="panel">
-      <div class="card">
-        <h2>주문 상품</h2>
-        <ul id="orderItems" class="order-items"></ul>
-        <div class="row"><span>상품 금액</span><span id="oSubtotal">0원</span></div>
-        <div class="row"><span>배송비</span><span id="oShipping">0원</span></div>
-        <p class="note">(10만원 이상 무료 배송, 제주 4,500원)</p>
-        <div class="row total"><span>총 입금 금액</span><span id="oTotal">0원</span></div>
+      <div id="orderDone" class="card done" hidden>
+        <div class="done-icon">🎁</div>
+        <h2>주문이 접수되었어요!</h2>
+        <p>주문번호 <b id="doneId"></b></p>
+        <div class="bank">
+          <div>
+            <strong id="doneBank"></strong><br />
+            <small>입금자명 <b id="doneName"></b> · 금액 <b id="doneTotal"></b></small>
+          </div>
+          <button type="button" class="btn small ghost" id="copyBank2">복사</button>
+        </div>
+        <p class="notice">주문 후 <b><span class="depositHours">1</span>시간 안에</b> 입금해 주세요. 입금이 확인되면 주문이 확정돼요.</p>
+        <div class="name-warning" role="note">
+          <strong>⚠️ 꼭 <span id="doneName2"></span> 이름으로 입금해 주세요</strong>
+          <p>입금자명과 금액이 주문 내용과 <b>정확히 같아야</b> 입금이 확인돼요.</p>
+        </div>
+        <button type="button" class="btn wide" id="newOrder">처음으로</button>
       </div>
 
       <div class="card ship-date">
@@ -92,29 +102,23 @@
           <textarea name="request" rows="3" maxlength="300" placeholder="선물 포장, 메시지 카드 문구 등"></textarea>
         </label>
 
-        <p class="notice">주문 후 <b><span class="depositHours">1</span>시간 안에</b> 입금해 주세요. 입금이 확인되면 주문이 확정돼요.</p>
-        <p id="formError" class="error" hidden></p>
-        <button type="submit" class="btn primary wide" id="submitOrder">주문하기</button>
       </form>
 
-      <div id="orderDone" class="card done" hidden>
-        <div class="done-icon">🎁</div>
-        <h2>주문이 접수되었어요!</h2>
-        <p>주문번호 <b id="doneId"></b></p>
-        <div class="bank">
-          <div>
-            <strong id="doneBank"></strong><br />
-            <small>입금자명 <b id="doneName"></b> · 금액 <b id="doneTotal"></b></small>
-          </div>
-          <button type="button" class="btn small ghost" id="copyBank2">복사</button>
+
+      <div class="card">
+        <h2>주문 상품</h2>
+        <ul id="orderItems" class="order-items"></ul>
+        <div class="row"><span>상품 금액</span><span id="oSubtotal">0원</span></div>
+        <div class="row"><span>배송비</span><span id="oShipping">0원</span></div>
+        <p class="note">(10만원 이상 무료 배송, 제주 4,500원)</p>
+        <div class="row total"><span>총 입금 금액</span><span id="oTotal">0원</span></div>
+        <div id="submitBox">
+          <p class="notice">주문 후 <b><span class="depositHours">1</span>시간 안에</b> 입금해 주세요. 입금이 확인되면 주문이 확정돼요.</p>
+          <p id="formError" class="error" hidden></p>
+          <button type="submit" form="orderForm" class="btn primary wide" id="submitOrder">주문하기</button>
         </div>
-        <p class="notice">주문 후 <b><span class="depositHours">1</span>시간 안에</b> 입금해 주세요. 입금이 확인되면 주문이 확정돼요.</p>
-        <div class="name-warning" role="note">
-          <strong>⚠️ 꼭 <span id="doneName2"></span> 이름으로 입금해 주세요</strong>
-          <p>입금자명과 금액이 주문 내용과 <b>정확히 같아야</b> 입금이 확인돼요.</p>
-        </div>
-        <button type="button" class="btn wide" id="newOrder">처음으로</button>
       </div>
+
     </section>
 
     <!-- ③ 배송 조회 -->

@@ -15,8 +15,8 @@ window.SHOP_CONFIG = {
   // 입금 계좌
   bank: {
     name: "카카오뱅크",
-    number: "3333-00-0000000",
-    holder: "홍길동",
+    number: "7942-06-44665",
+    holder: "이민지",
   },
 
   // 배송비 정책
