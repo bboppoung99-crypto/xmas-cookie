@@ -79,6 +79,10 @@
           </div>
           <button type="button" class="btn small ghost" id="copyBank">복사</button>
         </div>
+        <div class="name-warning" role="note">
+          <strong>⚠️ 입금자명 = 주문자 이름</strong>
+          <p>위에 적은 <b>주문자 이름과 똑같은 이름</b>으로 입금해 주세요.<br />이름이 다르면 <b>입금 확인이 되지 않아</b> 주문이 확정되지 않아요.</p>
+        </div>
 
         <label>요청 사항
           <textarea name="request" rows="3" maxlength="300" placeholder="선물 포장, 메시지 카드 문구 등"></textarea>
@@ -101,7 +105,10 @@
           <button type="button" class="btn small ghost" id="copyBank2">복사</button>
         </div>
         <p class="notice">주문 후 <b><span class="depositHours">1</span>시간 안에</b> 입금해 주세요. 입금이 확인되면 주문이 확정돼요.</p>
-        <p class="muted small">입금자명과 금액이 주문 내용과 정확히 같아야 자동으로 확인돼요.</p>
+        <div class="name-warning" role="note">
+          <strong>⚠️ 꼭 <span id="doneName2"></span> 이름으로 입금해 주세요</strong>
+          <p>입금자명과 금액이 주문 내용과 <b>정확히 같아야</b> 입금이 확인돼요.</p>
+        </div>
         <button type="button" class="btn wide" id="newOrder">처음으로</button>
       </div>
     </section>

@@ -191,6 +191,7 @@
       $("#doneId").textContent = res.orderId;
       $("#doneBank").textContent = bankText;
       $("#doneName").textContent = payload.name;
+      $("#doneName2").textContent = `'${payload.name}'`;
       $("#doneTotal").textContent = won(res.total);
       form.hidden = true;
       $("#orderDone").hidden = false;

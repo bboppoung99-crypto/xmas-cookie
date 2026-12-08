@@ -131,6 +131,13 @@ input[readonly] { background: #f6f1ea; }
   background: var(--green-soft); border-radius: 12px; padding: 12px 14px; margin-top: 6px;
 }
 .notice { background: #fff1f1; color: var(--red-dark); border-radius: 12px; padding: 12px 14px; font-size: .9rem; margin: 16px 0; }
+.name-warning {
+  margin-top: 10px; padding: 14px 16px; border-radius: 12px; text-align: left;
+  background: #fff3b0; border: 2px solid #e0a800; color: #5a3d00;
+}
+.name-warning strong { display: block; font-family: "Jua", "Gowun Dodum", sans-serif; font-weight: 400; font-size: 1.15rem; color: var(--red-dark); margin-bottom: 4px; }
+.name-warning p { margin: 0; font-size: .92rem; line-height: 1.55; }
+.name-warning b { color: var(--red-dark); }
 .error { color: var(--red); font-size: .9rem; margin: 8px 0; }
 
 /* 버튼 */
