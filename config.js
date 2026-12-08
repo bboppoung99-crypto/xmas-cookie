@@ -4,7 +4,7 @@
 window.SHOP_CONFIG = {
   // 가게 / 시즌 정보
   shopName: "빵빵상점",
-  seasonTitle: "Christmas Cookie Box",
+  seasonTitle: "CHRISTMAS COOKIE BOX",
   seasonSubtitle: "귀여운 크리스마스 한정 쿠키🎄",
   orderPeriod: "주문 건 모두 12/21(월) 발송",
 
