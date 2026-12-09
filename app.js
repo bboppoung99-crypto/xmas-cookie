@@ -141,6 +141,8 @@
     const open = $$("#shipCal button[data-date]").map((b) => b.dataset.date);
     const picked = $("#shipPicked");
     picked.classList.toggle("done", !!shipDate);
+    picked.classList.remove("need");
+    $("#shipCard").classList.remove("need");
     picked.innerHTML = !open.length
       ? "지금은 선택할 수 있는 발송일이 없어요."
       : shipDate
@@ -221,7 +223,12 @@
       !f.addressDetail.trim() && !confirm("상세 주소 없이 주문할까요?") ? " " : "";
     err.hidden = !problem.trim();
     err.textContent = problem;
-    if (problem === "택배 발송 날짜를 선택해 주세요.") $("#shipCard").scrollIntoView({ behavior: "smooth", block: "center" });
+    if (problem === "택배 발송 날짜를 선택해 주세요.") {
+      $("#shipCard").classList.add("need");
+      $("#shipPicked").classList.add("need");
+      $("#shipPicked").innerHTML = "⚠️ <b>택배 발송 날짜를 먼저 선택해 주세요!</b><br />위 달력에서 초록색 날짜를 하루 눌러 주세요.";
+      $("#shipCard").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
     if (problem) return;
 
     const sub = subtotal();

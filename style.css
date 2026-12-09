@@ -157,6 +157,10 @@ input[readonly] { background: #f6f1ea; }
 .cal-day.sel, .cal-day.sel.sun, .cal-day.sel.sat { background: var(--red); color: #fff; outline: none; }
 .ship-picked { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--cream); text-align: center; font-size: .95rem; }
 .ship-picked.done { background: #fff1f1; color: var(--red-dark); }
+.ship-picked.need { background: #fff1f1; color: var(--red-dark); border: 2px solid var(--red); }
+.ship-date.need { border: 2px solid var(--red); box-shadow: 0 0 0 4px rgba(179, 38, 46, .15); animation: shake .4s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) { .ship-date.need { animation: none; } }
 .error { color: var(--red); font-size: .9rem; margin: 8px 0; }
 
 /* 버튼 */
