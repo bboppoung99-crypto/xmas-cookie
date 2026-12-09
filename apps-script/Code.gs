@@ -18,6 +18,8 @@ const PRODUCTS = {
 };
 
 const SHIPPING = { base: 3500, jeju: 4500, freeOver: 100000 };
+// 택배 발송일 선택 범위: 주문일(한국 시간) + leadDays 일 ~ lastDate  (config.js 의 shipDate 와 똑같이)
+const SHIP_DATE = { leadDays: 7, lastDate: '2026-12-21' };
 const TZ = 'Asia/Seoul';
 
 const ORDER_SHEET = '주문목록';
@@ -25,11 +27,11 @@ const CONFIRM_SHEET = '입금확정';
 const LOG_SHEET = '입금알림로그';
 
 const ORDER_HEADERS = ['주문번호', '주문일시', '상태', '이름(입금자)', '전화번호', '우편번호', '주소',
-  '주문상품', '수량합계', '상품금액', '배송비', '총금액', '요청사항', '입금확인일시', '송장번호'];
+  '주문상품', '수량합계', '상품금액', '배송비', '총금액', '요청사항', '입금확인일시', '송장번호', '발송일'];
 const COL = Object.fromEntries(ORDER_HEADERS.map((h, i) => [h, i])); // 0-based
 
 const CONFIRM_HEADERS = ['순번', '주문번호', '주문일시', '입금확인일시', '이름(입금자)', '전화번호', '우편번호',
-  '주소', '주문상품', '수량합계', '총금액', '요청사항'];
+  '주소', '주문상품', '수량합계', '총금액', '요청사항', '발송일'];
 
 /* ============ 최초 1회 실행: 시트 + 비밀키 만들기 ============ */
 function setup() {
@@ -85,6 +87,7 @@ function createOrder_(b) {
   const zip = digits_(b.zip);
   const address = (String(b.address || '') + ' ' + String(b.addressDetail || '')).trim().slice(0, 200);
   const request = String(b.request || '').trim().slice(0, 300);
+  const shipDate = checkShipDate_(b.shipDate);
   if (!name) throw new Error('이름을 입력해 주세요.');
   if (!/^01\d{8,9}$/.test(phone)) throw new Error('전화번호를 확인해 주세요.');
   if (!zip || !b.address) throw new Error('주소를 입력해 주세요.');
@@ -110,11 +113,28 @@ function createOrder_(b) {
     const sh = SpreadsheetApp.getActive().getSheetByName(ORDER_SHEET);
     const orderId = 'X' + String(sh.getLastRow()).padStart(4, '0'); // 접수 순서대로 X0001, X0002 …
     sh.appendRow([orderId, new Date(), '입금대기', name, "'" + formatPhone_(phone), "'" + zip, address,
-      lines.join(', '), qtySum, subtotal, shipping, total, request, '', '']);
+      lines.join(', '), qtySum, subtotal, shipping, total, request, '', '', "'" + shipDate]);
     return { ok: true, orderId: orderId, total: total, shipping: shipping };
   } finally {
     lock.releaseLock();
   }
+}
+
+// 발송일 검사: 'YYYY-MM-DD' 가 허용 범위 안인지 확인하고 '2026-12-18(금)' 모양으로 돌려줌
+function checkShipDate_(s) {
+  s = String(s || '');
+  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const first = addDays_(today, SHIP_DATE.leadDays);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || s < first || s > SHIP_DATE.lastDate) {
+    throw new Error('택배 발송 날짜를 다시 선택해 주세요.');
+  }
+  const d = new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
+  return s + '(' + '일월화수목금토'.charAt(d.getUTCDay()) + ')';
+}
+
+function addDays_(ymd, n) {
+  const d = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(5, 7) - 1, +ymd.slice(8, 10) + n));
+  return d.toISOString().slice(0, 10);
 }
 
 function isJeju_(zip, address) {
@@ -140,6 +160,7 @@ function track_(b) {
         items: r[COL['주문상품']],
         total: r[COL['총금액']],
         tracking: tracking,
+        shipDate: String(r[COL['발송일']] || '').replace(/^\d{4}-(\d{2})-(\d{2})/, function (_, m, d) { return Number(m) + '/' + Number(d); }),
       };
     });
   return { ok: true, orders: orders };
@@ -192,7 +213,7 @@ function confirmRow_(sh, rowNum) {
   const cs = SpreadsheetApp.getActive().getSheetByName(CONFIRM_SHEET);
   cs.appendRow(['', r[COL['주문번호']], r[COL['주문일시']], now, r[COL['이름(입금자)']],
     "'" + r[COL['전화번호']], "'" + r[COL['우편번호']], r[COL['주소']], r[COL['주문상품']],
-    r[COL['수량합계']], r[COL['총금액']], r[COL['요청사항']]]);
+    r[COL['수량합계']], r[COL['총금액']], r[COL['요청사항']], r[COL['발송일']] ? "'" + r[COL['발송일']] : '']);
 
   // 주문일시 순으로 정렬하고 순번 다시 매기기
   const n = cs.getLastRow() - 1;

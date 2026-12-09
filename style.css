@@ -138,8 +138,25 @@ input[readonly] { background: #f6f1ea; }
 .name-warning strong { display: block; font-family: "Jua", "Gowun Dodum", sans-serif; font-weight: 400; font-size: 1.15rem; color: var(--red-dark); margin-bottom: 4px; }
 .name-warning p { margin: 0; font-size: .92rem; line-height: 1.55; }
 .name-warning b { color: var(--red-dark); }
-.ship-date p { margin: 0; }
+.ship-help { margin: 0 0 12px; }
 .ship-date b { color: var(--red); }
+.cal-title { text-align: center; font-family: "Jua", "Gowun Dodum", sans-serif; font-size: 1.05rem; margin-bottom: 8px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal-wd { font-size: .8rem; color: var(--muted); padding: 4px 0; }
+.cal-wd.sun, .cal-day.sun { color: var(--red); }
+.cal-wd.sat, .cal-day.sat { color: #2a5bb8; }
+.cal-day {
+  aspect-ratio: 1 / 1; display: grid; place-items: center; border: 0; border-radius: 10px;
+  background: transparent; font: inherit; font-size: .95rem; color: #c9beb3; padding: 0;
+}
+.cal-day.sun, .cal-day.sat { opacity: .45; }
+.cal-day.on { background: var(--green-soft); color: var(--green); font-weight: 700; cursor: pointer; opacity: 1; }
+.cal-day.on.sun { color: var(--red); }
+.cal-day.on.sat { color: #2a5bb8; }
+.cal-day.on:hover { outline: 2px solid var(--green); }
+.cal-day.sel, .cal-day.sel.sun, .cal-day.sel.sat { background: var(--red); color: #fff; outline: none; }
+.ship-picked { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--cream); text-align: center; font-size: .95rem; }
+.ship-picked.done { background: #fff1f1; color: var(--red-dark); }
 .error { color: var(--red); font-size: .9rem; margin: 8px 0; }
 
 /* 버튼 */

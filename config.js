@@ -6,7 +6,7 @@ window.SHOP_CONFIG = {
   shopName: "빵빵상점",
   seasonTitle: "CHRISTMAS COOKIE BOX",
   seasonSubtitle: "귀여운 크리스마스 한정 쿠키🎄",
-  orderPeriod: "주문 건 모두 12/21(월) 발송",
+  orderPeriod: "원하는 발송일 선택 · 12/21(월)까지 발송",
 
   // Google Apps Script 웹앱 URL (README 2단계 참고)
   // 비워두면 '데모 모드'로 동작합니다 (주문이 내 브라우저에만 저장됨).
@@ -24,6 +24,13 @@ window.SHOP_CONFIG = {
     base: 3500,       // 기본 배송비
     jeju: 4500,       // 제주도 배송비
     freeOver: 100000, // 이 금액 이상이면 무료 배송
+  },
+
+  // 택배 발송일 선택 (주문일로부터 leadDays 일 뒤 ~ lastDate 까지 하루 선택)
+  //  ⚠️ apps-script/Code.gs 의 SHIP_DATE 와 똑같이 맞춰주세요
+  shipDate: {
+    leadDays: 7,
+    lastDate: "2026-12-21",
   },
 
   // 입금 기한 (시간)

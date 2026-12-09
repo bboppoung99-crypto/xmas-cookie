@@ -103,6 +103,55 @@
     showTab("order");
   });
 
+  /* ---------- 택배 발송일 달력 ---------- */
+  const WD = ["일", "월", "화", "수", "목", "금", "토"];
+  const ymd = (d) => d.toISOString().slice(0, 10); // d 는 UTC 자정 기준 날짜
+  const parseYmd = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+  const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
+  const shipLabel = (s) => { const d = parseYmd(s); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WD[d.getUTCDay()]})`; };
+  function kstToday() { // 한국 시간 기준 오늘
+    const k = new Date(Date.now() + 9 * 3600000);
+    return new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()));
+  }
+  function shipRange() {
+    return { first: ymd(addDays(kstToday(), C.shipDate.leadDays)), last: C.shipDate.lastDate };
+  }
+  let shipDate = "";
+
+  function renderCalendar() {
+    const { first, last } = shipRange();
+    if (shipDate && (shipDate < first || shipDate > last)) shipDate = "";
+    const lastD = parseYmd(last);
+    const y = lastD.getUTCFullYear(), m = lastD.getUTCMonth();
+    const startWd = new Date(Date.UTC(y, m, 1)).getUTCDay();
+    const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    let cells = WD.map((w, i) => `<div class="cal-wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</div>`).join("");
+    cells += "<div></div>".repeat(startWd);
+    for (let day = 1; day <= days; day++) {
+      const s = ymd(new Date(Date.UTC(y, m, day)));
+      const wd = (startWd + day - 1) % 7;
+      const on = s >= first && s <= last;
+      const cls = ["cal-day", wd === 0 ? "sun" : wd === 6 ? "sat" : "", on ? "on" : "", s === shipDate ? "sel" : ""].join(" ");
+      cells += on
+        ? `<button type="button" class="${cls}" data-date="${s}" aria-pressed="${s === shipDate}" aria-label="${shipLabel(s)} 발송">${day}</button>`
+        : `<span class="${cls}" aria-hidden="true">${day}</span>`;
+    }
+    $("#shipCal").innerHTML = `<div class="cal-title">${y}년 ${m + 1}월</div><div class="cal-grid">${cells}</div>`;
+    const picked = $("#shipPicked");
+    picked.classList.toggle("done", !!shipDate);
+    picked.innerHTML = first > last
+      ? "지금은 선택할 수 있는 발송일이 없어요."
+      : shipDate
+        ? `선택한 발송일: <b>${shipLabel(shipDate)}</b>`
+        : `발송일을 선택해 주세요 (${shipLabel(first)} ~ ${shipLabel(last)})`;
+  }
+  $("#shipCal").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-date]");
+    if (!b) return;
+    shipDate = b.dataset.date; // 하루만 선택 (다시 고르면 바뀜)
+    renderCalendar();
+  });
+
   /* ---------- ② 주문하기 ---------- */
   const form = $("#orderForm");
   function currentJeju() { return isJeju(form.zip.value, form.address.value); }
@@ -111,6 +160,8 @@
     $("#orderDone").hidden = true;
     form.hidden = false;
     $("#submitBox").hidden = false;
+    $("#shipCard").hidden = false;
+    renderCalendar();
     const list = items();
     $("#orderItems").innerHTML = list.length
       ? list.map((i) => `<li><span>${esc(i.name)} × ${i.qty}</span><span>${won(i.price * i.qty)}</span></li>`).join("")
@@ -158,14 +209,17 @@
     e.preventDefault();
     const err = $("#formError");
     const f = Object.fromEntries(new FormData(form));
+    renderCalendar(); // 날짜가 지나 선택이 무효가 됐는지 다시 확인
     const problem =
       !count() ? "담은 쿠키가 없어요." :
+      !shipDate ? "택배 발송 날짜를 선택해 주세요." :
       !f.name.trim() ? "이름(입금자 성명)을 입력해 주세요." :
       !/^01\d{8,9}$/.test(digits(f.phone)) ? "전화번호를 정확히 입력해 주세요." :
       !f.zip || !f.address ? "주소 찾기로 주소를 입력해 주세요." :
       !f.addressDetail.trim() && !confirm("상세 주소 없이 주문할까요?") ? " " : "";
     err.hidden = !problem.trim();
     err.textContent = problem;
+    if (problem === "택배 발송 날짜를 선택해 주세요.") $("#shipCard").scrollIntoView({ behavior: "smooth", block: "center" });
     if (problem) return;
 
     const sub = subtotal();
@@ -179,6 +233,7 @@
       request: f.request.trim(),
       items: items().map((i) => ({ id: i.id, name: i.name, qty: i.qty })),
       expectedTotal: sub + shippingFee(sub, currentJeju()),
+      shipDate,
     };
 
     const btn = $("#submitOrder");
@@ -194,6 +249,9 @@
       $("#doneName").textContent = payload.name;
       $("#doneName2").textContent = `'${payload.name}'`;
       $("#doneTotal").textContent = won(res.total);
+      $("#doneShip").textContent = shipLabel(payload.shipDate);
+      shipDate = "";
+      $("#shipCard").hidden = true;
       form.hidden = true;
       $("#submitBox").hidden = true;
       $("#orderDone").hidden = false;
@@ -226,7 +284,7 @@
         <div class="card track-item">
           <h3>주문번호 ${esc(o.orderId)} <span class="status ${o.status === "입금대기" ? "wait" : ""}">${esc(o.status)}</span></h3>
           <div class="muted small">${esc(o.date)} · ${esc(o.items)}</div>
-          <div class="small">총 ${won(o.total)}</div>
+          <div class="small">총 ${won(o.total)}${o.shipDate ? ` · 발송일 <b>${esc(o.shipDate)}</b>` : ""}</div>
           ${o.tracking
             ? `<div class="tracking-no"><span>로젠택배 <b>${esc(o.tracking)}</b></span><button type="button" class="btn small ghost" data-copy="${esc(o.tracking)}">복사</button></div>`
             : `<div class="tracking-no muted small">${o.status === "입금대기" ? "입금 확인 후 발송 준비가 시작돼요." : "발송 후 송장번호가 표시돼요."}</div>`}
@@ -260,7 +318,7 @@
       const orderId = "X" + String(orders.length + 1).padStart(4, "0");
       orders.push({
         orderId, name: p.name, phone: digits(p.phone), status: "입금대기", tracking: "",
-        date: new Date().toLocaleString("ko-KR"), total: p.expectedTotal,
+        date: new Date().toLocaleString("ko-KR"), total: p.expectedTotal, shipDate: shipLabel(p.shipDate),
         items: p.items.map((i) => `${i.name} ×${i.qty}`).join(", "),
       });
       store.set("demoOrders", orders);
