@@ -341,5 +341,8 @@
 
   renderProducts();
   renderSummary();
-  showTab("shop");
+  // 주소 끝에 #track 을 붙이면 배송 조회 화면부터 열려요 (예: …/xmas-cookie/#track)
+  const tabFromHash = () => (location.hash === "#track" ? "track" : "shop");
+  showTab(tabFromHash());
+  window.addEventListener("hashchange", () => showTab(tabFromHash()));
 })();
