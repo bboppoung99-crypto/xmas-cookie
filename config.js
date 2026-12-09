@@ -29,7 +29,7 @@ window.SHOP_CONFIG = {
   // 택배 발송일 선택 (주문일로부터 leadDays 일 뒤 ~ lastDate 까지 하루 선택)
   //  ⚠️ apps-script/Code.gs 의 SHIP_DATE 와 똑같이 맞춰주세요
   shipDate: {
-    leadDays: 7,
+    leadDays: 3,
     lastDate: "2026-12-21",
     closedDays: [0, 6], // 발송 안 하는 요일 (0=일, 6=토)
   },
