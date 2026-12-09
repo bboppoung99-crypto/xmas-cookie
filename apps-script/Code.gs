@@ -20,6 +20,8 @@ const PRODUCTS = {
 const SHIPPING = { base: 3500, jeju: 4500, freeOver: 100000 };
 // 택배 발송일 선택 범위: 주문일(한국 시간) + leadDays 일 ~ lastDate  (config.js 의 shipDate 와 똑같이)
 const SHIP_DATE = { leadDays: 3, lastDate: '2026-12-21', closedDays: [0, 6] }; // closedDays: 발송 안 하는 요일 (0=일, 6=토)
+// 매장 픽업: 픽업일 범위 (config.js 의 pickup 과 똑같이). 픽업은 배송비 0원, 주소 대신 픽업 시간 필수
+const PICKUP = { place: '진주시 도동천로 35, 1층 빵빵상점', leadDays: 3, lastDate: '2026-12-25', closedDays: [] };
 const TZ = 'Asia/Seoul';
 
 const ORDER_SHEET = '주문목록';
@@ -27,11 +29,11 @@ const CONFIRM_SHEET = '입금확정';
 const LOG_SHEET = '입금알림로그';
 
 const ORDER_HEADERS = ['주문번호', '주문일시', '상태', '이름(입금자)', '전화번호', '우편번호', '주소',
-  '주문상품', '수량합계', '상품금액', '배송비', '총금액', '요청사항', '입금확인일시', '송장번호', '발송일'];
+  '주문상품', '수량합계', '상품금액', '배송비', '총금액', '요청사항', '입금확인일시', '송장번호', '발송/픽업일', '수령방법', '픽업시간'];
 const COL = Object.fromEntries(ORDER_HEADERS.map((h, i) => [h, i])); // 0-based
 
 const CONFIRM_HEADERS = ['순번', '주문번호', '주문일시', '입금확인일시', '이름(입금자)', '전화번호', '우편번호',
-  '주소', '주문상품', '수량합계', '총금액', '요청사항', '발송일'];
+  '주소', '주문상품', '수량합계', '총금액', '요청사항', '발송/픽업일', '수령방법', '픽업시간'];
 
 /* ============ 최초 1회 실행: 시트 + 비밀키 만들기 ============ */
 function setup() {
@@ -84,13 +86,17 @@ function json_(obj) {
 function createOrder_(b) {
   const name = String(b.name || '').trim().slice(0, 20);
   const phone = digits_(b.phone);
-  const zip = digits_(b.zip);
-  const address = (String(b.address || '') + ' ' + String(b.addressDetail || '')).trim().slice(0, 200);
+  const pickup = b.method === 'pickup';
+  const zip = pickup ? '' : digits_(b.zip);
+  const address = pickup ? '매장 픽업 (' + PICKUP.place + ')'
+    : (String(b.address || '') + ' ' + String(b.addressDetail || '')).trim().slice(0, 200);
   const request = String(b.request || '').trim().slice(0, 300);
-  const shipDate = checkShipDate_(b.shipDate);
+  const shipDate = checkShipDate_(b.shipDate, pickup ? PICKUP : SHIP_DATE);
+  const pickupTime = pickup ? String(b.pickupTime || '').trim().slice(0, 50) : '';
+  if (pickup && !pickupTime) throw new Error('픽업 시간을 적어 주세요.');
   if (!name) throw new Error('이름을 입력해 주세요.');
   if (!/^01\d{8,9}$/.test(phone)) throw new Error('전화번호를 확인해 주세요.');
-  if (!zip || !b.address) throw new Error('주소를 입력해 주세요.');
+  if (!pickup && (!zip || !b.address)) throw new Error('주소를 입력해 주세요.');
   if (!Array.isArray(b.items) || !b.items.length) throw new Error('담은 쿠키가 없어요.');
 
   let subtotal = 0, qtySum = 0;
@@ -103,8 +109,8 @@ function createOrder_(b) {
     qtySum += qty;
     return p.name + ' ×' + qty;
   });
-  const jeju = isJeju_(zip, b.address);
-  const shipping = subtotal >= SHIPPING.freeOver ? 0 : (jeju ? SHIPPING.jeju : SHIPPING.base);
+  const jeju = !pickup && isJeju_(zip, b.address);
+  const shipping = pickup || subtotal >= SHIPPING.freeOver ? 0 : (jeju ? SHIPPING.jeju : SHIPPING.base);
   const total = subtotal + shipping;
 
   const lock = LockService.getScriptLock();
@@ -112,24 +118,27 @@ function createOrder_(b) {
   try {
     const sh = SpreadsheetApp.getActive().getSheetByName(ORDER_SHEET);
     const orderId = 'X' + String(sh.getLastRow()).padStart(4, '0'); // 접수 순서대로 X0001, X0002 …
-    sh.appendRow([orderId, new Date(), '입금대기', name, "'" + formatPhone_(phone), "'" + zip, address,
-      lines.join(', '), qtySum, subtotal, shipping, total, request, '', '', "'" + shipDate]);
+    sh.appendRow([orderId, new Date(), '입금대기', name, "'" + formatPhone_(phone), zip ? "'" + zip : '', address,
+      lines.join(', '), qtySum, subtotal, shipping, total, request, '', '', "'" + shipDate,
+      pickup ? '픽업' : '택배', pickupTime ? "'" + pickupTime : '']);
     return { ok: true, orderId: orderId, total: total, shipping: shipping };
   } finally {
     lock.releaseLock();
   }
 }
 
-// 발송일 검사: 'YYYY-MM-DD' 가 허용 범위 안인지 확인하고 '2026-12-18(금)' 모양으로 돌려줌
-function checkShipDate_(s) {
+// 발송일·픽업일 검사: 'YYYY-MM-DD' 가 허용 범위 안인지 확인하고 '2026-12-18(금)' 모양으로 돌려줌
+function checkShipDate_(s, rule) {
   s = String(s || '');
+  rule = rule || SHIP_DATE;
+  const word = rule === PICKUP ? '픽업 날짜' : '택배 발송 날짜';
   const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
-  const first = addDays_(today, SHIP_DATE.leadDays);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || s < first || s > SHIP_DATE.lastDate) {
-    throw new Error('택배 발송 날짜를 다시 선택해 주세요.');
+  const first = addDays_(today, rule.leadDays);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || s < first || s > rule.lastDate) {
+    throw new Error(word + '를 다시 선택해 주세요.');
   }
   const d = new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
-  if (SHIP_DATE.closedDays.indexOf(d.getUTCDay()) !== -1) throw new Error('토·일요일은 발송하지 않아요. 다른 날짜를 선택해 주세요.');
+  if (rule.closedDays.indexOf(d.getUTCDay()) !== -1) throw new Error('토·일요일은 발송하지 않아요. 다른 날짜를 선택해 주세요.');
   return s + '(' + '일월화수목금토'.charAt(d.getUTCDay()) + ')';
 }
 
@@ -161,7 +170,9 @@ function track_(b) {
         items: r[COL['주문상품']],
         total: r[COL['총금액']],
         tracking: tracking,
-        shipDate: String(r[COL['발송일']] || '').replace(/^\d{4}-(\d{2})-(\d{2})/, function (_, m, d) { return Number(m) + '/' + Number(d); }),
+        method: r[COL['수령방법']] || '택배',
+        pickupTime: String(r[COL['픽업시간']] || ''),
+        shipDate: String(r[COL['발송/픽업일']] || '').replace(/^\d{4}-(\d{2})-(\d{2})/, function (_, m, d) { return Number(m) + '/' + Number(d); }),
       };
     });
   return { ok: true, orders: orders };
@@ -214,7 +225,8 @@ function confirmRow_(sh, rowNum) {
   const cs = SpreadsheetApp.getActive().getSheetByName(CONFIRM_SHEET);
   cs.appendRow(['', r[COL['주문번호']], r[COL['주문일시']], now, r[COL['이름(입금자)']],
     "'" + r[COL['전화번호']], "'" + r[COL['우편번호']], r[COL['주소']], r[COL['주문상품']],
-    r[COL['수량합계']], r[COL['총금액']], r[COL['요청사항']], r[COL['발송일']] ? "'" + r[COL['발송일']] : '']);
+    r[COL['수량합계']], r[COL['총금액']], r[COL['요청사항']], r[COL['발송/픽업일']] ? "'" + r[COL['발송/픽업일']] : '',
+    r[COL['수령방법']] || '택배', r[COL['픽업시간']] ? "'" + r[COL['픽업시간']] : '']);
 
   // 주문일시 순으로 정렬하고 순번 다시 매기기
   const n = cs.getLastRow() - 1;

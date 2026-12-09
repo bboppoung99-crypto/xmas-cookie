@@ -139,6 +139,19 @@ input[readonly] { background: #f6f1ea; }
 .name-warning p { margin: 0; font-size: .92rem; line-height: 1.55; }
 .name-warning b { color: var(--red-dark); }
 .ship-help { margin: 0 0 12px; }
+.method-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.method-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 8px;
+  border: 2px solid var(--line); border-radius: 14px; background: #fff; cursor: pointer;
+  font-family: "Jua", "Gowun Dodum", sans-serif; font-size: 1.1rem; color: var(--ink);
+}
+.method-btn small { font-family: "Gowun Dodum", sans-serif; font-size: .8rem; color: var(--muted); }
+.method-btn.active { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+.method-btn.active small { color: var(--green); }
+.pickup-info { margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--green-soft); font-size: .92rem; text-align: left; }
+.pickup-info a { color: var(--green); font-weight: 700; white-space: nowrap; }
+#pickupTimeBox label b { color: var(--red); }
+#pickupTime.need { border: 2px solid var(--red); }
 .ship-date b { color: var(--red); }
 .cal-title { text-align: center; font-family: "Jua", "Gowun Dodum", sans-serif; font-size: 1.05rem; margin-bottom: 8px; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }

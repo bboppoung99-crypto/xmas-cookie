@@ -27,7 +27,11 @@
     const z = parseInt(digits(zip), 10);
     return (z >= 63000 && z <= 63644) || /^\s*제주/.test(address || "");
   }
+  // 받는 방법: "delivery"(택배) / "pickup"(매장 픽업). 주소 끝 #pickup 이면 픽업으로 시작
+  let method = location.hash === "#pickup" ? "pickup" : "delivery";
+  const isPickup = () => method === "pickup";
   function shippingFee(sub, jeju) {
+    if (isPickup()) return 0;
     if (sub <= 0 || sub >= C.shipping.freeOver) return 0;
     return jeju ? C.shipping.jeju : C.shipping.base;
   }
@@ -90,11 +94,11 @@
 
   function renderSummary() {
     const sub = subtotal();
-    const ship = sub > 0 ? shippingFee(sub, false) : C.shipping.base;
+    const ship = isPickup() ? 0 : sub > 0 ? shippingFee(sub, false) : C.shipping.base;
     $("#cartCount").textContent = `쿠키 ${count()}개 담음`;
     $("#cartPrice").textContent = won(sub); // 배송비 제외, 쿠키 가격만
     $("#sumSubtotal").textContent = won(sub);
-    $("#sumShipping").textContent = sub >= C.shipping.freeOver ? "무료" : won(ship);
+    $("#sumShipping").textContent = isPickup() ? "0원 (매장 픽업)" : sub >= C.shipping.freeOver ? "무료" : won(ship);
     $("#sumTotal").textContent = won(sub > 0 ? sub + ship : 0);
   }
 
@@ -103,7 +107,7 @@
     showTab("order");
   });
 
-  /* ---------- 택배 발송일 달력 ---------- */
+  /* ---------- 택배 발송일 / 픽업일 달력 ---------- */
   const WD = ["일", "월", "화", "수", "목", "금", "토"];
   const ymd = (d) => d.toISOString().slice(0, 10); // d 는 UTC 자정 기준 날짜
   const parseYmd = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
@@ -113,14 +117,17 @@
     const k = new Date(Date.now() + 9 * 3600000);
     return new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()));
   }
+  const dateRule = () => (isPickup() ? C.pickup : C.shipDate);
+  const dateWord = () => (isPickup() ? "픽업 날짜" : "택배 발송 날짜");
   function shipRange() {
-    return { first: ymd(addDays(kstToday(), C.shipDate.leadDays)), last: C.shipDate.lastDate };
+    return { first: ymd(addDays(kstToday(), dateRule().leadDays)), last: dateRule().lastDate };
   }
   let shipDate = "";
 
   function renderCalendar() {
     const { first, last } = shipRange();
-    const closed = (s) => (C.shipDate.closedDays || []).includes(parseYmd(s).getUTCDay());
+    const closedDays = dateRule().closedDays || [];
+    const closed = (s) => closedDays.includes(parseYmd(s).getUTCDay());
     if (shipDate && (shipDate < first || shipDate > last || closed(shipDate))) shipDate = "";
     const lastD = parseYmd(last);
     const y = lastD.getUTCFullYear(), m = lastD.getUTCMonth();
@@ -131,10 +138,10 @@
     for (let day = 1; day <= days; day++) {
       const s = ymd(new Date(Date.UTC(y, m, day)));
       const wd = (startWd + day - 1) % 7;
-      const on = s >= first && s <= last && !(C.shipDate.closedDays || []).includes(wd);
+      const on = s >= first && s <= last && !closedDays.includes(wd);
       const cls = ["cal-day", wd === 0 ? "sun" : wd === 6 ? "sat" : "", on ? "on" : "", s === shipDate ? "sel" : ""].join(" ");
       cells += on
-        ? `<button type="button" class="${cls}" data-date="${s}" aria-pressed="${s === shipDate}" aria-label="${shipLabel(s)} 발송">${day}</button>`
+        ? `<button type="button" class="${cls}" data-date="${s}" aria-pressed="${s === shipDate}" aria-label="${shipLabel(s)} ${isPickup() ? "픽업" : "발송"}">${day}</button>`
         : `<span class="${cls}" aria-hidden="true">${day}</span>`;
     }
     $("#shipCal").innerHTML = `<div class="cal-title">${y}년 ${m + 1}월</div><div class="cal-grid">${cells}</div>`;
@@ -143,17 +150,48 @@
     picked.classList.toggle("done", !!shipDate);
     picked.classList.remove("need");
     $("#shipCard").classList.remove("need");
+    const word = isPickup() ? "픽업일" : "발송일";
     picked.innerHTML = !open.length
-      ? "지금은 선택할 수 있는 발송일이 없어요."
+      ? `지금은 선택할 수 있는 ${word}이 없어요.`
       : shipDate
-        ? `선택한 발송일: <b>${shipLabel(shipDate)}</b>`
-        : `발송일을 선택해 주세요 (${shipLabel(open[0])} ~ ${shipLabel(open[open.length - 1])}, 토·일 제외)`;
+        ? `선택한 ${word}: <b>${shipLabel(shipDate)}</b>`
+        : `${word}을 선택해 주세요 (${shipLabel(open[0])} ~ ${shipLabel(open[open.length - 1])}${closedDays.length ? ", 토·일 제외" : ""})`;
   }
   $("#shipCal").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-date]");
     if (!b) return;
     shipDate = b.dataset.date; // 하루만 선택 (다시 고르면 바뀜)
     renderCalendar();
+  });
+
+  /* ---------- 받는 방법 (택배 / 매장 픽업) ---------- */
+  const mapUrl = "https://map.naver.com/p/search/" + encodeURIComponent(C.pickup.mapQuery || C.pickup.place);
+  const pickupPlaceHtml = `<b>📍 픽업 장소</b> ${esc(C.pickup.place)} <a href="${mapUrl}" target="_blank" rel="noopener">지도 보기 ›</a>`;
+  function applyMethod() {
+    $$(".method-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.method === method);
+      b.setAttribute("aria-pressed", String(b.dataset.method === method));
+    });
+    $("#pickupInfo").innerHTML = pickupPlaceHtml;
+    $("#pickupInfo").hidden = !isPickup();
+    $("#addrBlock").hidden = isPickup();
+    $("#pickupTimeBox").hidden = !isPickup();
+    $("#oShipNote").hidden = isPickup();
+    $("#dateTitle").textContent = isPickup() ? "🏠 픽업 날짜" : "🚚 택배 발송 날짜";
+    $("#dateHelp").innerHTML = isPickup()
+      ? "픽업할 날짜를 <b>하루</b> 고르고, 아래에 <b>픽업 시간</b>을 적어 주세요."
+      : "원하는 발송일을 <b>하루</b> 골라주세요. (토·일 발송 없음) 발송 후 <b>1~2일 뒤</b> 도착해요.";
+  }
+  $("#methodCard").addEventListener("click", (e) => {
+    const b = e.target.closest(".method-btn");
+    if (!b || b.dataset.method === method) return;
+    method = b.dataset.method;
+    renderSummary();
+    renderOrder();
+  });
+  $("#pickupTime").addEventListener("input", (e) => {
+    e.target.classList.remove("need");
+    $("#shipCard").classList.remove("need");
   });
 
   /* ---------- ② 주문하기 ---------- */
@@ -165,6 +203,8 @@
     form.hidden = false;
     $("#submitBox").hidden = false;
     $("#shipCard").hidden = false;
+    $("#methodCard").hidden = false;
+    applyMethod();
     renderCalendar();
     const list = items();
     $("#orderItems").innerHTML = list.length
@@ -173,7 +213,7 @@
     const sub = subtotal();
     const ship = shippingFee(sub, currentJeju());
     $("#oSubtotal").textContent = won(sub);
-    $("#oShipping").textContent = sub >= C.shipping.freeOver ? "무료" : won(ship) + (currentJeju() && ship ? " (제주)" : "");
+    $("#oShipping").textContent = isPickup() ? "0원 (매장 픽업)" : sub >= C.shipping.freeOver ? "무료" : won(ship) + (currentJeju() && ship ? " (제주)" : "");
     $("#oTotal").textContent = won(sub + ship);
   }
 
@@ -214,20 +254,30 @@
     const err = $("#formError");
     const f = Object.fromEntries(new FormData(form));
     renderCalendar(); // 날짜가 지나 선택이 무효가 됐는지 다시 확인
+    const pickupTime = $("#pickupTime").value.trim();
+    const NO_DATE = `${dateWord()}를 선택해 주세요.`;
+    const NO_TIME = "픽업 시간을 적어 주세요.";
     const problem =
       !count() ? "담은 쿠키가 없어요." :
-      !shipDate ? "택배 발송 날짜를 선택해 주세요." :
+      !shipDate ? NO_DATE :
+      isPickup() && !pickupTime ? NO_TIME :
       !f.name.trim() ? "이름(입금자 성명)을 입력해 주세요." :
       !/^01\d{8,9}$/.test(digits(f.phone)) ? "전화번호를 정확히 입력해 주세요." :
-      !f.zip || !f.address ? "주소 찾기로 주소를 입력해 주세요." :
-      !f.addressDetail.trim() && !confirm("상세 주소 없이 주문할까요?") ? " " : "";
+      !isPickup() && (!f.zip || !f.address) ? "주소 찾기로 주소를 입력해 주세요." :
+      !isPickup() && !f.addressDetail.trim() && !confirm("상세 주소 없이 주문할까요?") ? " " : "";
     err.hidden = !problem.trim();
     err.textContent = problem;
-    if (problem === "택배 발송 날짜를 선택해 주세요.") {
+    if (problem === NO_DATE) {
       $("#shipCard").classList.add("need");
       $("#shipPicked").classList.add("need");
-      $("#shipPicked").innerHTML = "⚠️ <b>택배 발송 날짜를 먼저 선택해 주세요!</b><br />위 달력에서 초록색 날짜를 하루 눌러 주세요.";
+      $("#shipPicked").innerHTML = `⚠️ <b>${dateWord()}를 먼저 선택해 주세요!</b><br />위 달력에서 초록색 날짜를 하루 눌러 주세요.`;
       $("#shipCard").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    if (problem === NO_TIME) {
+      $("#shipCard").classList.add("need");
+      $("#pickupTime").classList.add("need");
+      $("#pickupTime").scrollIntoView({ behavior: "smooth", block: "center" });
+      $("#pickupTime").focus({ preventScroll: true });
     }
     if (problem) return;
 
@@ -236,9 +286,11 @@
       action: "order",
       name: f.name.trim(),
       phone: f.phone,
-      zip: f.zip,
-      address: f.address,
-      addressDetail: f.addressDetail.trim(),
+      method,
+      pickupTime: isPickup() ? pickupTime : "",
+      zip: isPickup() ? "" : f.zip,
+      address: isPickup() ? "" : f.address,
+      addressDetail: isPickup() ? "" : f.addressDetail.trim(),
       request: f.request.trim(),
       items: items().map((i) => ({ id: i.id, name: i.name, qty: i.qty })),
       expectedTotal: sub + shippingFee(sub, currentJeju()),
@@ -258,9 +310,14 @@
       $("#doneName").textContent = payload.name;
       $("#doneName2").textContent = `'${payload.name}'`;
       $("#doneTotal").textContent = won(res.total);
-      $("#doneShip").textContent = shipLabel(payload.shipDate);
+      $("#doneShipLabel").textContent = isPickup() ? "픽업 날짜" : "택배 발송일";
+      $("#doneShip").textContent = shipLabel(payload.shipDate) + (isPickup() ? ` ${payload.pickupTime}` : "");
+      $("#donePickup").innerHTML = pickupPlaceHtml;
+      $("#donePickup").hidden = !isPickup();
       shipDate = "";
+      $("#pickupTime").value = "";
       $("#shipCard").hidden = true;
+      $("#methodCard").hidden = true;
       form.hidden = true;
       $("#submitBox").hidden = true;
       $("#orderDone").hidden = false;
@@ -293,8 +350,10 @@
         <div class="card track-item">
           <h3>주문번호 ${esc(o.orderId)} <span class="status ${o.status === "입금대기" ? "wait" : ""}">${esc(o.status)}</span></h3>
           <div class="muted small">${esc(o.date)} · ${esc(o.items)}</div>
-          <div class="small">총 ${won(o.total)}${o.shipDate ? ` · 발송일 <b>${esc(o.shipDate)}</b>` : ""}</div>
-          ${o.tracking
+          <div class="small">총 ${won(o.total)}${o.shipDate && o.method !== "픽업" ? ` · 발송일 <b>${esc(o.shipDate)}</b>` : ""}</div>
+          ${o.method === "픽업"
+            ? `<div class="tracking-no small"><span>🏠 매장 픽업 · <b>${esc(o.shipDate)} ${esc(o.pickupTime)}</b><br />${esc(C.pickup.place)}</span></div>`
+            : o.tracking
             ? `<div class="tracking-no"><span>로젠택배 <b>${esc(o.tracking)}</b></span><button type="button" class="btn small ghost" data-copy="${esc(o.tracking)}">복사</button></div>`
             : `<div class="tracking-no muted small">${o.status === "입금대기" ? "입금 확인 후 발송 준비가 시작돼요." : "발송 후 송장번호가 표시돼요."}</div>`}
         </div>`).join("");
@@ -328,6 +387,7 @@
       orders.push({
         orderId, name: p.name, phone: digits(p.phone), status: "입금대기", tracking: "",
         date: new Date().toLocaleString("ko-KR"), total: p.expectedTotal, shipDate: shipLabel(p.shipDate),
+        method: p.method === "pickup" ? "픽업" : "택배", pickupTime: p.pickupTime,
         items: p.items.map((i) => `${i.name} ×${i.qty}`).join(", "),
       });
       store.set("demoOrders", orders);
@@ -342,7 +402,11 @@
   renderProducts();
   renderSummary();
   // 주소 끝에 #track 을 붙이면 배송 조회 화면부터 열려요 (예: …/xmas-cookie/#track)
+  // #pickup 을 붙이면 매장 픽업이 미리 선택된 채로 열려요 (예: …/xmas-cookie/#pickup)
   const tabFromHash = () => (location.hash === "#track" ? "track" : "shop");
   showTab(tabFromHash());
-  window.addEventListener("hashchange", () => showTab(tabFromHash()));
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#pickup") { method = "pickup"; renderSummary(); }
+    showTab(tabFromHash());
+  });
 })();

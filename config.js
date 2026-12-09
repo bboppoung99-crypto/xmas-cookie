@@ -6,7 +6,7 @@ window.SHOP_CONFIG = {
   shopName: "빵빵상점",
   seasonTitle: "CHRISTMAS COOKIE BOX",
   seasonSubtitle: "귀여운 크리스마스 한정 쿠키🎄",
-  orderPeriod: "원하는 발송일 선택 · 12/21(월)까지 발송",
+  orderPeriod: "택배 12/21(월)까지 발송 · 매장 픽업 12/25(금)까지",
 
   // Google Apps Script 웹앱 URL (README 2단계 참고)
   // 비워두면 '데모 모드'로 동작합니다 (주문이 내 브라우저에만 저장됨).
@@ -32,6 +32,16 @@ window.SHOP_CONFIG = {
     leadDays: 3,
     lastDate: "2026-12-21",
     closedDays: [0, 6], // 발송 안 하는 요일 (0=일, 6=토)
+  },
+
+  // 매장 픽업 (주문일로부터 leadDays 일 뒤 ~ lastDate 까지 하루 선택, 픽업 시간은 손님이 직접 입력)
+  //  ⚠️ apps-script/Code.gs 의 PICKUP 과 똑같이 맞춰주세요
+  pickup: {
+    place: "진주시 도동천로 35, 1층 빵빵상점",
+    mapQuery: "진주시 도동천로 35",
+    leadDays: 3,
+    lastDate: "2026-12-25",
+    closedDays: [], // 토·일 포함
   },
 
   // 입금 기한 (시간)
