@@ -31,6 +31,7 @@ window.SHOP_CONFIG = {
   shipDate: {
     leadDays: 7,
     lastDate: "2026-12-21",
+    closedDays: [0, 6], // 발송 안 하는 요일 (0=일, 6=토)
   },
 
   // 입금 기한 (시간)

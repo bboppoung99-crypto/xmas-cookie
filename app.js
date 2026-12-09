@@ -120,7 +120,8 @@
 
   function renderCalendar() {
     const { first, last } = shipRange();
-    if (shipDate && (shipDate < first || shipDate > last)) shipDate = "";
+    const closed = (s) => (C.shipDate.closedDays || []).includes(parseYmd(s).getUTCDay());
+    if (shipDate && (shipDate < first || shipDate > last || closed(shipDate))) shipDate = "";
     const lastD = parseYmd(last);
     const y = lastD.getUTCFullYear(), m = lastD.getUTCMonth();
     const startWd = new Date(Date.UTC(y, m, 1)).getUTCDay();
@@ -130,20 +131,21 @@
     for (let day = 1; day <= days; day++) {
       const s = ymd(new Date(Date.UTC(y, m, day)));
       const wd = (startWd + day - 1) % 7;
-      const on = s >= first && s <= last;
+      const on = s >= first && s <= last && !(C.shipDate.closedDays || []).includes(wd);
       const cls = ["cal-day", wd === 0 ? "sun" : wd === 6 ? "sat" : "", on ? "on" : "", s === shipDate ? "sel" : ""].join(" ");
       cells += on
         ? `<button type="button" class="${cls}" data-date="${s}" aria-pressed="${s === shipDate}" aria-label="${shipLabel(s)} 발송">${day}</button>`
         : `<span class="${cls}" aria-hidden="true">${day}</span>`;
     }
     $("#shipCal").innerHTML = `<div class="cal-title">${y}년 ${m + 1}월</div><div class="cal-grid">${cells}</div>`;
+    const open = $$("#shipCal button[data-date]").map((b) => b.dataset.date);
     const picked = $("#shipPicked");
     picked.classList.toggle("done", !!shipDate);
-    picked.innerHTML = first > last
+    picked.innerHTML = !open.length
       ? "지금은 선택할 수 있는 발송일이 없어요."
       : shipDate
         ? `선택한 발송일: <b>${shipLabel(shipDate)}</b>`
-        : `발송일을 선택해 주세요 (${shipLabel(first)} ~ ${shipLabel(last)})`;
+        : `발송일을 선택해 주세요 (${shipLabel(open[0])} ~ ${shipLabel(open[open.length - 1])}, 토·일 제외)`;
   }
   $("#shipCal").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-date]");

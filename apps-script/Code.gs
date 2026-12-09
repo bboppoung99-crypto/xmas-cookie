@@ -19,7 +19,7 @@ const PRODUCTS = {
 
 const SHIPPING = { base: 3500, jeju: 4500, freeOver: 100000 };
 // 택배 발송일 선택 범위: 주문일(한국 시간) + leadDays 일 ~ lastDate  (config.js 의 shipDate 와 똑같이)
-const SHIP_DATE = { leadDays: 7, lastDate: '2026-12-21' };
+const SHIP_DATE = { leadDays: 7, lastDate: '2026-12-21', closedDays: [0, 6] }; // closedDays: 발송 안 하는 요일 (0=일, 6=토)
 const TZ = 'Asia/Seoul';
 
 const ORDER_SHEET = '주문목록';
@@ -129,6 +129,7 @@ function checkShipDate_(s) {
     throw new Error('택배 발송 날짜를 다시 선택해 주세요.');
   }
   const d = new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
+  if (SHIP_DATE.closedDays.indexOf(d.getUTCDay()) !== -1) throw new Error('토·일요일은 발송하지 않아요. 다른 날짜를 선택해 주세요.');
   return s + '(' + '일월화수목금토'.charAt(d.getUTCDay()) + ')';
 }
 
