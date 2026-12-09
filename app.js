@@ -226,6 +226,7 @@
   }
   formatPhone(form.phone);
   formatPhone($("#trackForm").phone);
+  formatPhone($("#checkForm").phone);
 
   // 주소 찾기 (카카오 우편번호 서비스, 무료)
   $("#findAddr").addEventListener("click", () => {
@@ -331,7 +332,188 @@
   });
   $("#newOrder").addEventListener("click", () => showTab("shop"));
 
-  /* ---------- ③ 배송 조회 ---------- */
+  /* ---------- ③ 주문 확인 ---------- */
+  const STATUS = { 입금대기: ["wait", "입금 대기"], 입금확인: ["ok", "예약 확정"], 발송완료: ["ok", "발송 완료"] };
+  const dayLabel = (s) => (/^\d{4}-\d{2}-\d{2}/.test(s || "") ? shipLabel(s.slice(0, 10)) : s || "");
+  let checkAuth = {}; // 주문번호 → 그 주문의 현재 이름·전화번호 (수정할 때 본인 확인용)
+  let checkOrders = [];
+  let checkMsg = {}; // 주문번호 → 수정 완료 안내
+
+  function checkCardHtml(o) {
+    const pickup = o.method === "픽업";
+    const [cls, label] = STATUS[o.status] || ["", o.status];
+    const confirmed = o.status !== "입금대기";
+    const day = dayLabel(o.shipDate);
+    const row = (k, v) => `<div class="row"><span>${k}</span><span>${v}</span></div>`;
+    const banner = confirmed
+      ? `<div class="check-banner ok"><strong>🎉 예약 주문이 확정되었습니다.</strong>
+           <p>${o.status === "발송완료" ? "쿠키가 발송되었어요! 송장번호는 ④ 택배 조회에서 확인할 수 있어요."
+             : pickup ? `입금이 확인되었어요. <b>${esc(day)} ${esc(o.pickupTime)}</b>에 매장에서 만나요!`
+             : `입금이 확인되었어요. <b>${esc(day)}</b>에 발송해 드릴게요.`}</p></div>`
+      : `<div class="check-banner wait"><strong>⏳ 아직 입금 전이에요</strong>
+           <p>아래 계좌로 <b>${won(o.total)}</b>을 입금해 주세요. 입금이 확인되면 예약이 확정돼요.</p></div>
+         <div class="bank">
+           <div><strong>${esc(bankText)}</strong><br /><small>입금자명 <b>${esc(o.name)}</b> · 금액 <b>${won(o.total)}</b></small></div>
+           <button type="button" class="btn small ghost" data-copy="${esc(bankText)}">복사</button>
+         </div>
+         <div class="name-warning" role="note">
+           <strong>⚠️ 꼭 '${esc(o.name)}' 이름으로 입금해 주세요</strong>
+           <p>입금자명과 금액이 주문 내용과 <b>정확히 같아야</b> 입금이 확인돼요.</p>
+         </div>`;
+    const orderSec = `<div class="check-sec"><h4>🍪 주문 내역</h4>
+        ${row("주문 상품", esc(o.items))}
+        ${o.subtotal !== undefined && o.subtotal !== "" ? row("상품 금액", won(o.subtotal)) : ""}
+        ${row("배송비", pickup ? "0원 (매장 픽업)" : Number(o.shipping) ? won(o.shipping) : "무료")}
+        ${row("<b>총 금액</b>", `<b>${won(o.total)}</b>`)}
+        ${row(pickup ? "픽업 날짜" : "택배 발송일", `<b>${esc(day)}${pickup ? " " + esc(o.pickupTime) : ""}</b>`)}
+        ${pickup ? row("픽업 장소", esc(C.pickup.place)) : ""}
+        ${row("주문 일시", esc(o.date))}
+      </div>`;
+    const infoSec = !confirmed ? "" : `<div class="check-sec"><h4>🙋 주문자 정보</h4>
+        ${row("이름", esc(o.name))}
+        ${row("전화번호", esc(o.phone))}
+        ${pickup ? row("픽업 시간", esc(o.pickupTime)) : row("주소", esc((o.zip ? `(${o.zip}) ` : "") + o.address))}
+        ${row("요청 사항", esc(o.request) || "-")}
+      </div>
+      ${checkMsg[o.orderId] ? `<p class="msg-ok">${checkMsg[o.orderId]}</p>` : ""}
+      ${o.editable
+        ? `<button type="button" class="btn ghost wide" data-edit="${esc(o.orderId)}" style="margin-top:12px">✏️ 주문자 정보 수정</button>
+           <p class="edit-note">${esc(dayLabel(o.editUntil))}까지 수정할 수 있어요 (${pickup ? "픽업" : "발송"}일 2일 전까지).</p>`
+        : o.status === "입금확인"
+          ? `<p class="edit-note">발송·픽업 2일 전부터는 정보를 수정할 수 없어요. 변경이 필요하면 가게로 연락 주세요.</p>`
+          : ""}`;
+    return `<div class="card check-item" data-order="${esc(o.orderId)}">
+        <h3><span>주문번호 ${esc(o.orderId)}</span><span class="status ${cls}">${esc(label)}</span></h3>
+        ${banner}${orderSec}${infoSec}
+      </div>`;
+  }
+
+  function editFormHtml(o) {
+    const pickup = o.method === "픽업";
+    return `<form class="card edit-form" data-order="${esc(o.orderId)}" novalidate>
+        <h2>✏️ 주문자 정보 수정</h2>
+        <p class="muted small" style="margin-top:-4px">주문번호 ${esc(o.orderId)} · ${esc(dayLabel(o.editUntil))}까지 수정 가능</p>
+        <label>이름<input name="name" maxlength="20" value="${esc(o.name)}" /></label>
+        <label>전화번호<input name="phone" inputmode="numeric" maxlength="13" value="${esc(o.phone)}" /></label>
+        ${pickup
+          ? `<label>픽업 시간<input name="pickupTime" maxlength="50" value="${esc(o.pickupTime)}" placeholder="예: 오후 3시, 18시 30분" /></label>`
+          : `<label>주소</label>
+             <div class="addr-row">
+               <input name="zip" placeholder="우편번호" readonly value="${esc(o.zip)}" />
+               <button type="button" class="btn small" data-find-addr>주소 찾기</button>
+             </div>
+             <input name="address" placeholder="기본 주소" readonly value="${esc(o.address)}" />
+             <input name="addressDetail" maxlength="100" placeholder="상세 주소 (동/호수)" hidden />
+             <p class="edit-note" style="margin-top:6px">주소를 바꾸려면 <b>주소 찾기</b>를 눌러 새로 입력해 주세요.</p>`}
+        <label>요청 사항<textarea name="request" rows="3" maxlength="300">${esc(o.request)}</textarea></label>
+        <p class="error" data-edit-error hidden></p>
+        <div class="btns">
+          <button type="button" class="btn ghost" data-cancel>취소</button>
+          <button type="submit" class="btn primary">저장하기</button>
+        </div>
+      </form>`;
+  }
+
+  function renderCheck() {
+    const out = $("#checkResult");
+    out.innerHTML = checkOrders.length
+      ? checkOrders.map(checkCardHtml).join("")
+      : `<div class="card muted">주문 내역이 없어요. 주문할 때 적은 이름과 전화번호가 맞는지 확인해 주세요.</div>`;
+  }
+
+  $("#checkForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const err = $("#checkError");
+    const out = $("#checkResult");
+    if (!f.name.trim() || digits(f.phone).length < 10) {
+      err.hidden = false; err.textContent = "이름과 전화번호를 입력해 주세요."; return;
+    }
+    err.hidden = true;
+    out.innerHTML = `<div class="card muted">조회 중…</div>`;
+    try {
+      const q = { name: f.name.trim(), phone: f.phone };
+      const res = await api({ action: "lookup", ...q });
+      if (!res.ok) throw new Error(res.error || "조회에 실패했어요.");
+      checkOrders = res.orders; checkMsg = {};
+      checkAuth = Object.fromEntries(checkOrders.map((o) => [String(o.orderId), q]));
+      renderCheck();
+    } catch (ex) {
+      out.innerHTML = "";
+      err.hidden = false; err.textContent = ex.message;
+    }
+  });
+
+  $("#checkResult").addEventListener("click", (e) => {
+    const c = e.target.closest("[data-copy]");
+    if (c) return copy(c.dataset.copy);
+    const ed = e.target.closest("[data-edit]");
+    if (ed) {
+      const o = checkOrders.find((x) => String(x.orderId) === ed.dataset.edit);
+      const card = ed.closest(".check-item");
+      card.insertAdjacentHTML("afterend", editFormHtml(o));
+      card.hidden = true;
+      const ef = card.nextElementSibling;
+      formatPhone(ef.phone);
+      ef.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (e.target.closest("[data-cancel]")) return renderCheck();
+    const fa = e.target.closest("[data-find-addr]");
+    if (fa) {
+      const ef = fa.closest("form");
+      const Postcode = window.kakao?.Postcode || window.daum?.Postcode;
+      if (!Postcode) return alert("주소 검색을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+      new Postcode({
+        oncomplete(data) {
+          ef.zip.value = data.zonecode;
+          ef.address.value = data.roadAddress || data.jibunAddress;
+          ef.addressDetail.value = "";
+          ef.addressDetail.hidden = false;
+          ef.addressDetail.focus();
+        },
+      }).open();
+    }
+  });
+
+  $("#checkResult").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ef = e.target;
+    const o = checkOrders.find((x) => String(x.orderId) === ef.dataset.order);
+    const err = $("[data-edit-error]", ef);
+    const pickup = o.method === "픽업";
+    const v = (n) => (ef[n] ? ef[n].value.trim() : "");
+    const problem =
+      !v("name") ? "이름을 입력해 주세요." :
+      !/^01\d{8,9}$/.test(digits(v("phone"))) ? "전화번호를 정확히 입력해 주세요." :
+      pickup && !v("pickupTime") ? "픽업 시간을 적어 주세요." :
+      !pickup && (!v("zip") || !v("address")) ? "주소 찾기로 주소를 입력해 주세요." : "";
+    err.hidden = !problem; err.textContent = problem;
+    if (problem) return;
+    const btn = $("button[type=submit]", ef);
+    btn.disabled = true; btn.textContent = "저장 중…";
+    try {
+      const res = await api({
+        action: "update", ...checkAuth[String(o.orderId)], orderId: o.orderId,
+        newName: v("name"), newPhone: v("phone"),
+        zip: pickup ? "" : v("zip"), address: pickup ? "" : v("address"), addressDetail: pickup ? "" : v("addressDetail"),
+        pickupTime: pickup ? v("pickupTime") : "", request: v("request"),
+      });
+      if (!res.ok) throw new Error(res.error || "수정에 실패했어요.");
+      const before = checkAuth[String(o.orderId)];
+      const changedId = res.order.name !== before.name || digits(res.order.phone) !== digits(before.phone);
+      checkAuth[String(o.orderId)] = { name: res.order.name, phone: res.order.phone };
+      checkOrders = checkOrders.map((x) => (String(x.orderId) === String(o.orderId) ? res.order : x));
+      checkMsg[o.orderId] = "✅ 수정되었어요." + (changedId ? " 다음 조회부터는 <b>바뀐 이름·전화번호</b>로 조회해 주세요." : "");
+      renderCheck();
+      $(`.check-item[data-order="${CSS.escape(String(o.orderId))}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (ex) {
+      err.hidden = false; err.textContent = ex.message;
+      btn.disabled = false; btn.textContent = "저장하기";
+    }
+  });
+
+  /* ---------- ④ 택배 조회 ---------- */
   $("#trackForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
@@ -386,24 +568,49 @@
       const orderId = "X" + String(orders.length + 1).padStart(4, "0");
       orders.push({
         orderId, name: p.name, phone: digits(p.phone), status: "입금대기", tracking: "",
-        date: new Date().toLocaleString("ko-KR"), total: p.expectedTotal, shipDate: shipLabel(p.shipDate),
+        date: new Date().toLocaleString("ko-KR"), total: p.expectedTotal,
+        shipDate: `${p.shipDate}(${WD[parseYmd(p.shipDate).getUTCDay()]})`,
+        subtotal: p.items.reduce((s, i) => s + productById[i.id].price * i.qty, 0),
+        zip: p.zip || "", address: p.method === "pickup" ? `매장 픽업 (${C.pickup.place})` : `${p.address} ${p.addressDetail}`.trim(), request: p.request,
         method: p.method === "pickup" ? "픽업" : "택배", pickupTime: p.pickupTime,
         items: p.items.map((i) => `${i.name} ×${i.qty}`).join(", "),
       });
       store.set("demoOrders", orders);
       return { ok: true, orderId, total: p.expectedTotal };
     }
+    const mine = () => orders.filter((o) => o.name === p.name && digits(o.phone) === digits(p.phone));
+    const detail = (o) => {
+      const until = /^\d{4}-\d{2}-\d{2}/.test(o.shipDate) ? ymd(addDays(parseYmd(o.shipDate.slice(0, 10)), -2)) : "";
+      return {
+        ...o, shipping: o.total - (o.subtotal ?? o.total),
+        status: o.tracking ? "발송완료" : o.status,
+        editable: o.status === "입금확인" && !o.tracking && !!until && ymd(kstToday()) <= until,
+        editUntil: until,
+      };
+    };
     if (p.action === "track") {
-      return { ok: true, orders: orders.filter((o) => o.name === p.name && o.phone === digits(p.phone)).reverse() };
+      return { ok: true, orders: mine().reverse().map((o) => ({ ...o, shipDate: dayLabel(o.shipDate) })) };
+    }
+    if (p.action === "lookup") return { ok: true, orders: mine().reverse().map(detail) };
+    if (p.action === "update") {
+      const o = mine().find((x) => x.orderId === p.orderId);
+      if (!o) return { ok: false, error: "주문을 찾지 못했어요. 다시 조회해 주세요." };
+      if (!detail(o).editable) return { ok: false, error: "지금은 주문자 정보를 수정할 수 없어요. 변경이 필요하면 가게로 연락 주세요." };
+      Object.assign(o, { name: p.newName, phone: digits(p.newPhone), request: p.request });
+      if (o.method === "픽업") o.pickupTime = p.pickupTime;
+      else Object.assign(o, { zip: p.zip, address: `${p.address} ${p.addressDetail}`.trim() });
+      store.set("demoOrders", orders);
+      return { ok: true, order: detail(o) };
     }
     return { ok: false, error: "unknown action" };
   }
 
   renderProducts();
   renderSummary();
-  // 주소 끝에 #track 을 붙이면 배송 조회 화면부터 열려요 (예: …/xmas-cookie/#track)
+  // 주소 끝에 #track 을 붙이면 택배 조회 화면부터 열려요 (예: …/xmas-cookie/#track)
+  // #check 를 붙이면 주문 확인 화면부터 열려요 (예: …/xmas-cookie/#check)
   // #pickup 을 붙이면 매장 픽업이 미리 선택된 채로 열려요 (예: …/xmas-cookie/#pickup)
-  const tabFromHash = () => (location.hash === "#track" ? "track" : "shop");
+  const tabFromHash = () => ({ "#track": "track", "#check": "check" }[location.hash] || "shop");
   showTab(tabFromHash());
   window.addEventListener("hashchange", () => {
     if (location.hash === "#pickup") { method = "pickup"; renderSummary(); }

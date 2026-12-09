@@ -7,7 +7,7 @@
   <meta name="description" content="크리스마스 한정 수제 쿠키 주문" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261209e" />
+  <link rel="stylesheet" href="style.css?v=20261209f" />
 </head>
 <body>
   <div class="snow" aria-hidden="true"></div>
@@ -20,9 +20,10 @@
   </header>
 
   <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="shop" role="tab">① 쿠키 고르기</button>
-    <button class="tab" data-tab="order" role="tab">② 주문하기</button>
-    <button class="tab" data-tab="track" role="tab">③ 배송 조회</button>
+    <button class="tab active" data-tab="shop" role="tab"><span class="tab-no">①</span>쿠키 고르기</button>
+    <button class="tab" data-tab="order" role="tab"><span class="tab-no">②</span>주문하기</button>
+    <button class="tab" data-tab="check" role="tab"><span class="tab-no">③</span>주문 확인</button>
+    <button class="tab" data-tab="track" role="tab"><span class="tab-no">④</span>택배 조회</button>
   </nav>
 
   <div id="demoBanner" class="demo-banner" hidden>
@@ -142,6 +143,24 @@
     </section>
 
     <!-- ③ 배송 조회 -->
+    <!-- ③ 주문 확인 -->
+    <section id="tab-check" class="panel">
+      <form id="checkForm" class="card" novalidate>
+        <h2>주문 확인하기</h2>
+        <p class="muted small" style="margin-top:-4px">입금 후 예약이 확정됐는지, 주문 내용이 맞는지 확인할 수 있어요.</p>
+        <label>이름 (입금자 성명)
+          <input name="name" required maxlength="20" placeholder="주문할 때 적은 이름" />
+        </label>
+        <label>전화번호
+          <input name="phone" required inputmode="numeric" maxlength="13" placeholder="010-1234-5678" />
+        </label>
+        <p id="checkError" class="error" hidden></p>
+        <button type="submit" class="btn primary wide">조회하기</button>
+      </form>
+      <div id="checkResult"></div>
+    </section>
+
+    <!-- ④ 택배 조회 -->
     <section id="tab-track" class="panel">
       <form id="trackForm" class="card" novalidate>
         <h2>송장번호 확인</h2>
@@ -176,7 +195,7 @@
   <footer>© <span id="footerShop"></span></footer>
 
   <script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
-  <script src="config.js?v=20261209e"></script>
-  <script src="app.js?v=20261209e"></script>
+  <script src="config.js?v=20261209f"></script>
+  <script src="app.js?v=20261209f"></script>
 </body>
 </html>

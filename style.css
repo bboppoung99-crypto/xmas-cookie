@@ -60,9 +60,12 @@ h2 { font-size: 1.2rem; margin: 0 0 12px; color: var(--green); }
   max-width: 720px; margin: 0 auto;
 }
 .tab {
-  flex: 1; padding: 10px 4px; border: 0; border-radius: 12px; cursor: pointer;
-  background: transparent; color: var(--muted); font-size: 1rem;
+  flex: 1; padding: 8px 2px; border: 0; border-radius: 12px; cursor: pointer;
+  background: transparent; color: var(--muted); font-size: .92rem; line-height: 1.25;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; word-break: keep-all;
 }
+.tab-no { font-size: .8rem; }
+@media (min-width: 560px) { .tab { flex-direction: row; justify-content: center; gap: 4px; font-size: 1rem; } .tab-no { font-size: 1rem; } }
 .tab.active { background: var(--green); color: #fff; }
 
 .demo-banner {
@@ -212,5 +215,27 @@ input[readonly] { background: #f6f1ea; }
 .logen > span:first-child { font-size: 28px; }
 .logen div { flex: 1; }
 .logen .arrow { font-size: 28px; color: var(--muted); }
+
+/* 주문 확인 */
+.check-item h3 { margin: 0 0 10px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.status.ok { background: var(--green); color: #fff; }
+.check-banner { border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+.check-banner strong { display: block; font-family: "Jua", "Gowun Dodum", sans-serif; font-weight: 400; font-size: 1.15rem; margin-bottom: 4px; }
+.check-banner p { margin: 0; font-size: .92rem; }
+.check-banner.wait { background: #fff3b0; border: 2px solid #e0a800; color: #5a3d00; }
+.check-banner.wait strong { color: var(--red-dark); }
+.check-banner.ok { background: var(--green-soft); border: 2px solid var(--green); color: var(--green); }
+.check-sec { border-top: 1px dashed var(--line); padding-top: 10px; margin-top: 10px; }
+.check-sec h4 { margin: 0 0 6px; font-size: .95rem; color: var(--green); }
+.check-sec .row { font-size: .92rem; padding: 2px 0; gap: 12px; }
+.check-sec .row span:first-child { color: var(--muted); flex: none; }
+.check-sec .row span:last-child { text-align: right; word-break: keep-all; overflow-wrap: anywhere; }
+.edit-note { font-size: .82rem; color: var(--muted); margin: 10px 0 0; }
+.edit-form { margin-top: 10px; }
+.edit-form .btns { display: flex; gap: 8px; margin-top: 12px; }
+.edit-form .btns .btn { flex: 1; }
+.bank .btn { flex: none; white-space: nowrap; }
+.check-item .bank strong { font-size: .95rem; }
+.msg-ok { background: var(--green-soft); color: var(--green); border-radius: 10px; padding: 10px 12px; font-size: .9rem; margin: 10px 0 0; }
 
 footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 24px 16px; position: relative; z-index: 1; }
