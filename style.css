@@ -23,6 +23,7 @@ body {
 }
 h1, h2, .tab, .btn, .cart-count { font-family: "Jua", "Gowun Dodum", sans-serif; font-weight: 400; }
 h2 { font-size: 1.2rem; margin: 0 0 12px; color: var(--green); }
+.h2-note { font-family: "Gowun Dodum", sans-serif; font-size: .8rem; color: var(--muted); white-space: nowrap; }
 [hidden] { display: none !important; }
 
 /* 눈 내리는 배경 */
