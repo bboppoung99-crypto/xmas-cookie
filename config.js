@@ -55,9 +55,8 @@ window.SHOP_CONFIG = {
   //  - image: 사진 주소(비우면 emoji 표시). 예: "images/gingerbread.jpg"
   //  - soldOut: true 로 바꾸면 품절 표시
   products: [
-    { id: "kitty",    name: "키티 쿠키",                desc: "", price: 25000, emoji: "🐱", image: "", soldOut: false },
-    { id: "fairy",    name: "크리스마스 요정 쿠키",      desc: "", price: 23000, emoji: "🧚", image: "", soldOut: false },
-    { id: "ornament", name: "크리스마스 오너먼트 쿠키",  desc: "", price: 30000, emoji: "🎄", image: "", soldOut: false },
-    { id: "custom",   name: "개인결제창",                desc: "", price: 100,   emoji: "💳", image: "", soldOut: false },
+    { id: "kitty",  name: "키티세트",           desc: "", price: 25000, emoji: "🐱", image: "images/kitty-set.jpg", soldOut: false },
+    { id: "donut",  name: "도넛 휘낭시에 세트", desc: "", price: 18000, emoji: "🍩", image: "images/donut-set.jpg", soldOut: false },
+    { id: "custom", name: "개인결제창",         desc: "", price: 100,   emoji: "🎄", image: "", soldOut: false },
   ],
 };

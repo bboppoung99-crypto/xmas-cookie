@@ -373,7 +373,7 @@
         ${pickup ? row("픽업 시간", esc(o.pickupTime)) : row("주소", esc((o.zip ? `(${o.zip}) ` : "") + o.address))}
         ${row("요청 사항", esc(o.request) || "-")}
       </div>
-      <p class="edit-note">주문자 정보 변경이 필요하면 가게로 연락 주세요.</p>`;
+      <p class="edit-note">주문자 정보 변경이 필요하면 카카오톡 채널로 연락 남겨주세요.</p>`;
     return `<div class="card check-item" data-order="${esc(o.orderId)}">
         <h3><span>주문번호 ${esc(o.orderId)}</span><span class="status ${cls}">${esc(label)}</span></h3>
         ${banner}${orderSec}${infoSec}
