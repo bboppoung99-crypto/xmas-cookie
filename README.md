@@ -19,6 +19,7 @@ cookie-shop/
 ├─ config.js         ⭐ 가게 이름, 계좌, 배송비, 쿠키 목록 — 기념일마다 여기만 수정
 ├─ snow.js           헤더에 눈 내리고 쌓여서 눈사람이 생기는 효과 (다른 시즌엔 index.html 에서 이 줄을 지우면 꺼짐)
 ├─ images/           쿠키 사진
+├─ fonts/            나눔스퀘어라운드 글꼴 (헤더 3줄 + 상품 이름·가격, 무료 OFL 라이선스)
 └─ apps-script/
    └─ Code.gs        Google 시트에 붙여넣을 주문 서버 코드
 ```

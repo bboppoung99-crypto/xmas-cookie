@@ -52,9 +52,16 @@ h2 { font-size: 1.2rem; margin: 0 0 12px; color: var(--green); }
 /* 헤더 눈 효과 (snow.js): 글자 뒤에서 눈이 내리고 바닥에 쌓여 눈사람이 생겨요 */
 .hero-snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 .hero > :not(.hero-snow) { position: relative; z-index: 1; }
-.hero h1 { font-size: clamp(1.8rem, 7vw, 2.6rem); margin: 4px 0; letter-spacing: .5px; }
-.shop-name { margin: 0; color: #ffe7b8; font-size: .95rem; letter-spacing: 2px; }
-.subtitle { margin: 4px 0 0; opacity: .95; }
+/* 헤더 3줄 + 상품 이름·가격: 나눔스퀘어라운드 (굴림처럼 둥근 글씨, 모든 폰에서 똑같이 보이도록 fonts/ 폴더에 포함) */
+@font-face { font-family: "NanumSquareRound"; src: url("fonts/NanumSquareRoundR.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "NanumSquareRound"; src: url("fonts/NanumSquareRoundB.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "NanumSquareRound"; src: url("fonts/NanumSquareRoundEB.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+.hero .shop-name, .hero h1, .hero .subtitle, .product h3, .product .price {
+  font-family: "NanumSquareRound", Gulim, "굴림", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+.hero h1 { font-size: clamp(1.4rem, 7.2vw, 2.6rem); font-weight: 800; margin: 6px 0; letter-spacing: 0; }
+.shop-name { margin: 0; color: #ffe7b8; font-size: .95rem; letter-spacing: 2px; font-weight: 400; }
+.subtitle { margin: 4px 0 0; opacity: .95; font-weight: 400; }
 
 /* 탭 */
 .tabs {
