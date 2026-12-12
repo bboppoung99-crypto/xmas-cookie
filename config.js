@@ -6,7 +6,6 @@ window.SHOP_CONFIG = {
   shopName: "빵빵상점",
   seasonTitle: "CHRISTMAS COOKIE BOX",
   seasonSubtitle: "귀여운 크리스마스 한정 쿠키🎄",
-  orderPeriod: "택배 12/21(월)까지 발송 · 매장 픽업 12/25(금)까지",
 
   // Google Apps Script 웹앱 URL (README 2단계 참고)
   // 비워두면 '데모 모드'로 동작합니다 (주문이 내 브라우저에만 저장됨).

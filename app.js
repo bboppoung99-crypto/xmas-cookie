@@ -40,7 +40,6 @@
   $("#shopName").textContent = C.shopName;
   $("#seasonTitle").textContent = C.seasonTitle;
   $("#seasonSubtitle").textContent = C.seasonSubtitle;
-  $("#orderPeriod").textContent = C.orderPeriod;
   $("#footerShop").textContent = C.shopName;
   $("#bankName").textContent = C.bank.name;
   $("#bankNumber").textContent = C.bank.number;

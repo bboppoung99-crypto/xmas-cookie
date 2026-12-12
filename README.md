@@ -17,6 +17,8 @@ cookie-shop/
 ├─ style.css         디자인 (색상은 맨 위 :root 에서 변경)
 ├─ app.js            동작 코드 (수정할 일 거의 없음)
 ├─ config.js         ⭐ 가게 이름, 계좌, 배송비, 쿠키 목록 — 기념일마다 여기만 수정
+├─ snow.js           헤더에 눈 내리고 쌓여서 눈사람이 생기는 효과 (다른 시즌엔 index.html 에서 이 줄을 지우면 꺼짐)
+├─ images/           쿠키 사진
 └─ apps-script/
    └─ Code.gs        Google 시트에 붙여넣을 주문 서버 코드
 ```
@@ -108,7 +110,7 @@ cookie-shop/
 
 ## 기념일마다 바꾸는 법 (예: 발렌타인데이)
 
-1. `config.js` – `seasonTitle`, `seasonSubtitle`, `orderPeriod`, `products` 수정
+1. `config.js` – `seasonTitle`, `seasonSubtitle`, `products` 수정
    - 택배 발송일 선택 범위: `config.js` 의 `shipDate`(주문일+leadDays 일 ~ lastDate)와 `Code.gs` 의 `SHIP_DATE` 를 같이 수정
    - 매장 픽업 장소·날짜 범위: `config.js` 의 `pickup` 과 `Code.gs` 의 `PICKUP` 을 같이 수정 (주소 끝 `#pickup` 링크는 픽업이 미리 선택된 채로 열림)
 2. `Code.gs` – `PRODUCTS` 를 `config.js` 와 **같은 id·가격**으로 수정 → 새 버전 배포
