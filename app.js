@@ -74,7 +74,9 @@
             ${p.soldOut ? `<span class="badge">품절</span>` : `
             <div class="stepper">
               <button type="button" data-id="${esc(p.id)}" data-d="-1" aria-label="빼기" ${q === 0 ? "disabled" : ""}>−</button>
-              <span>${q}</span>
+              ${p.maxQty
+                ? `<input class="qty-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="${String(p.maxQty).length}" value="${q}" data-qty="${esc(p.id)}" aria-label="${esc(p.name)} 수량 (0~${p.maxQty})" />`
+                : `<span>${q}</span>`}
               <button type="button" data-id="${esc(p.id)}" data-d="1" aria-label="담기">+</button>
             </div>`}
           </div>
@@ -85,12 +87,31 @@
     const b = e.target.closest("button[data-id]");
     if (!b) return;
     const id = b.dataset.id;
-    const q = Math.max(0, Math.min(99, (cart[id] || 0) + Number(b.dataset.d)));
+    setQty(id, (cart[id] || 0) + Number(b.dataset.d));
+    renderProducts();
+  });
+  const maxQty = (id) => productById[id]?.maxQty || 99;
+  function setQty(id, n) {
+    const q = Math.max(0, Math.min(maxQty(id), Math.floor(Number(n)) || 0));
     if (q) cart[id] = q; else delete cart[id];
     store.set("cookieCart", cart);
-    renderProducts();
     renderSummary();
+    return q;
+  }
+  // 수량 직접 입력 (maxQty 가 있는 상품, 예: 개인결제창 0~9999)
+  $("#productList").addEventListener("focusin", (e) => { if (e.target.matches(".qty-input")) e.target.select(); });
+  $("#productList").addEventListener("input", (e) => {
+    const el = e.target;
+    if (!el.matches(".qty-input")) return;
+    const d = digits(el.value).replace(/^0+(?=\d)/, "");
+    const q = setQty(el.dataset.qty, d || 0);
+    if (d !== "" && String(q) !== el.value) el.value = q; // 숫자 외 문자 제거, 9999 넘으면 9999
+    el.closest(".stepper").querySelector('[data-d="-1"]').disabled = q === 0;
   });
+  $("#productList").addEventListener("change", (e) => { // 비워두고 나가면 0 으로 표시
+    if (e.target.matches(".qty-input")) e.target.value = cart[e.target.dataset.qty] || 0;
+  });
+  $("#productList").addEventListener("keydown", (e) => { if (e.target.matches(".qty-input") && e.key === "Enter") e.target.blur(); });
 
   function renderSummary() {
     const sub = subtotal();

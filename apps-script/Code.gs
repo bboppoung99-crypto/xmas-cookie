@@ -13,7 +13,7 @@
 const PRODUCTS = {
   kitty:  { name: '키티세트', price: 25000 },
   donut:  { name: '도넛 휘낭시에 세트', price: 18000 },
-  custom: { name: '개인결제창', price: 100 },
+  custom: { name: '개인결제창', price: 100, maxQty: 9999 }, // maxQty 없으면 최대 99개
 };
 
 const SHIPPING = { base: 3500, jeju: 4500, freeOver: 100000 };
@@ -104,7 +104,7 @@ function createOrder_(b) {
     const p = PRODUCTS[it.id];
     const qty = Math.floor(Number(it.qty));
     if (!p) throw new Error('상품 정보가 바뀌었어요. 새로고침 후 다시 주문해 주세요.');
-    if (!(qty >= 1 && qty <= 99)) throw new Error('수량을 확인해 주세요.');
+    if (!(qty >= 1 && qty <= (p.maxQty || 99))) throw new Error('수량을 확인해 주세요.');
     subtotal += p.price * qty;
     qtySum += qty;
     return p.name + ' ×' + qty;

@@ -102,6 +102,12 @@ main { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding
 .stepper button { width: 44px; height: 40px; border: 0; background: var(--green-soft); color: var(--green); font-size: 1.3rem; cursor: pointer; }
 .stepper button:disabled { opacity: .4; cursor: default; }
 .stepper span { font-weight: 700; }
+.stepper .qty-input {
+  flex: 1; min-width: 0; width: auto; height: 40px; margin: 0; padding: 0 4px; border: 0; border-radius: 0;
+  background: #fff; text-align: center; font-weight: 700; font-size: 1rem; /* 16px: 아이폰에서 확대 안 되게 */
+  text-decoration: underline dotted var(--muted); text-underline-offset: 4px;
+}
+.stepper .qty-input:focus { outline: 2px solid var(--green); outline-offset: -2px; text-decoration: none; }
 
 /* 금액 */
 .row { display: flex; justify-content: space-between; padding: 4px 0; }

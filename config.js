@@ -57,6 +57,6 @@ window.SHOP_CONFIG = {
   products: [
     { id: "kitty",  name: "키티세트",           desc: "", price: 25000, emoji: "🐱", image: "images/kitty-set.jpg", soldOut: false },
     { id: "donut",  name: "도넛 휘낭시에 세트", desc: "", price: 18000, emoji: "🍩", image: "images/donut-set.jpg", soldOut: false },
-    { id: "custom", name: "개인결제창",         desc: "", price: 100,   emoji: "🎄", image: "", soldOut: false },
+    { id: "custom", name: "개인결제창",         desc: "", price: 100,   emoji: "🎄", image: "", soldOut: false, maxQty: 9999 }, // maxQty 가 있으면 수량 숫자를 직접 입력 가능
   ],
 };
