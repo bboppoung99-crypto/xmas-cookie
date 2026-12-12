@@ -29,15 +29,11 @@ const CONFIRM_SHEET = '입금확정';
 const LOG_SHEET = '입금알림로그';
 
 const ORDER_HEADERS = ['주문번호', '주문일시', '상태', '이름(입금자)', '전화번호', '우편번호', '주소',
-  '주문상품', '수량합계', '상품금액', '배송비', '총금액', '요청사항', '입금확인일시', '송장번호', '발송/픽업일', '수령방법', '픽업시간', '정보수정일시'];
+  '주문상품', '수량합계', '상품금액', '배송비', '총금액', '요청사항', '입금확인일시', '송장번호', '발송/픽업일', '수령방법', '픽업시간'];
 const COL = Object.fromEntries(ORDER_HEADERS.map((h, i) => [h, i])); // 0-based
 
 const CONFIRM_HEADERS = ['순번', '주문번호', '주문일시', '입금확인일시', '이름(입금자)', '전화번호', '우편번호',
-  '주소', '주문상품', '수량합계', '총금액', '요청사항', '발송/픽업일', '수령방법', '픽업시간', '정보수정일시'];
-const CCOL = Object.fromEntries(CONFIRM_HEADERS.map((h, i) => [h, i])); // 0-based
-
-// 주문 확인 탭에서 주문자 정보를 고칠 수 있는 기한: 발송/픽업일 며칠 전까지
-const EDIT_DAYS_BEFORE = 2;
+  '주소', '주문상품', '수량합계', '총금액', '요청사항', '발송/픽업일', '수령방법', '픽업시간'];
 
 /* ============ 최초 1회 실행: 시트 + 비밀키 만들기 ============ */
 function setup() {
@@ -75,7 +71,6 @@ function doPost(e) {
       case 'order':   return json_(createOrder_(body));
       case 'track':   return json_(track_(body));
       case 'lookup':  return json_(lookup_(body));
-      case 'update':  return json_(updateInfo_(body));
       case 'deposit': return json_(deposit_(body));
       default:        return json_({ ok: false, error: '알 수 없는 요청이에요.' });
     }
@@ -184,7 +179,7 @@ function track_(b) {
   return { ok: true, orders: orders };
 }
 
-/* ============ 주문 확인 (입금 여부·주문자 정보 확인, 정보 수정) ============ */
+/* ============ 주문 확인 (입금 여부·주문 내역·주문자 정보 확인, 조회만) ============ */
 function findRows_(name, phone) {
   name = String(name || '').trim();
   phone = digits_(phone);
@@ -199,18 +194,8 @@ function findRows_(name, phone) {
   return { sh: sh, found: found };
 }
 
-function editInfo_(r) {
-  const ymd = String(r[COL['발송/픽업일']] || '').slice(0, 10);
-  const shipped = String(r[COL['송장번호']] || '').trim() !== '';
-  if (r[COL['상태']] !== '입금확인' || shipped || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return { editable: false, until: '' };
-  const until = addDays_(ymd, -EDIT_DAYS_BEFORE);
-  const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
-  return { editable: today <= until, until: until };
-}
-
 function orderDetail_(r) {
   const tracking = String(r[COL['송장번호']] || '').trim();
-  const edit = editInfo_(r);
   return {
     orderId: r[COL['주문번호']],
     date: fmt_(r[COL['주문일시']]),
@@ -228,77 +213,12 @@ function orderDetail_(r) {
     address: String(r[COL['주소']] || ''),
     request: String(r[COL['요청사항']] || ''),
     tracking: tracking,
-    editable: edit.editable,
-    editUntil: edit.until,
   };
 }
 
 function lookup_(b) {
   const res = findRows_(b.name, b.phone);
   return { ok: true, orders: res.found.reverse().map(function (f) { return orderDetail_(f.r); }) };
-}
-
-// 입금확인(예약 확정)된 주문만, 발송/픽업일 EDIT_DAYS_BEFORE 일 전까지 주문자 정보 수정
-function updateInfo_(b) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const res = findRows_(b.name, b.phone);
-    const hit = res.found.filter(function (f) { return String(f.r[COL['주문번호']]) === String(b.orderId); })[0];
-    if (!hit) throw new Error('주문을 찾지 못했어요. 다시 조회해 주세요.');
-    const r = hit.r;
-    const edit = editInfo_(r);
-    if (!edit.editable) throw new Error('지금은 주문자 정보를 수정할 수 없어요. 변경이 필요하면 가게로 연락 주세요.');
-
-    const pickup = r[COL['수령방법']] === '픽업';
-    const name = String(b.newName || '').trim().slice(0, 20);
-    const phone = digits_(b.newPhone);
-    const request = String(b.request || '').trim().slice(0, 300);
-    if (!name) throw new Error('이름을 입력해 주세요.');
-    if (!/^01\d{8,9}$/.test(phone)) throw new Error('전화번호를 확인해 주세요.');
-    let zip = String(r[COL['우편번호']] || ''), address = String(r[COL['주소']] || ''), pickupTime = String(r[COL['픽업시간']] || '');
-    if (pickup) {
-      pickupTime = String(b.pickupTime || '').trim().slice(0, 50);
-      if (!pickupTime) throw new Error('픽업 시간을 적어 주세요.');
-    } else {
-      const newZip = digits_(b.zip);
-      const newAddress = (String(b.address || '') + ' ' + String(b.addressDetail || '')).trim().slice(0, 200);
-      if (!newZip || !newAddress) throw new Error('주소를 입력해 주세요.');
-      // 배송비가 달라지는 변경(제주 ↔ 제주 외)은 막기 (이미 입금된 금액과 달라짐)
-      if (Number(r[COL['배송비']]) > 0 && isJeju_(zip, address) !== isJeju_(newZip, newAddress)) {
-        throw new Error('제주 지역으로(또는 제주에서) 주소를 바꾸면 배송비가 달라져요. 가게로 연락 주세요.');
-      }
-      zip = newZip; address = newAddress;
-    }
-    const now = new Date();
-    const set = function (sh, row, col, v) { sh.getRange(row, col + 1).setValue(v); };
-    const sh = res.sh;
-    set(sh, hit.row, COL['이름(입금자)'], safe_(name));
-    set(sh, hit.row, COL['전화번호'], "'" + formatPhone_(phone));
-    set(sh, hit.row, COL['우편번호'], zip ? "'" + zip : '');
-    set(sh, hit.row, COL['주소'], safe_(address));
-    set(sh, hit.row, COL['요청사항'], safe_(request));
-    set(sh, hit.row, COL['픽업시간'], pickupTime ? "'" + pickupTime : '');
-    set(sh, hit.row, COL['정보수정일시'], now);
-
-    // [입금확정] 시트의 같은 주문도 함께 고치기
-    const cs = SpreadsheetApp.getActive().getSheetByName(CONFIRM_SHEET);
-    const cdata = cs.getDataRange().getValues();
-    for (let i = 1; i < cdata.length; i++) {
-      if (String(cdata[i][CCOL['주문번호']]) !== String(b.orderId)) continue;
-      set(cs, i + 1, CCOL['이름(입금자)'], safe_(name));
-      set(cs, i + 1, CCOL['전화번호'], "'" + formatPhone_(phone));
-      set(cs, i + 1, CCOL['우편번호'], zip ? "'" + zip : '');
-      set(cs, i + 1, CCOL['주소'], safe_(address));
-      set(cs, i + 1, CCOL['요청사항'], safe_(request));
-      set(cs, i + 1, CCOL['픽업시간'], pickupTime ? "'" + pickupTime : '');
-      set(cs, i + 1, CCOL['정보수정일시'], now);
-    }
-    const updated = sh.getRange(hit.row, 1, 1, ORDER_HEADERS.length).getValues()[0];
-    return { ok: true, order: orderDetail_(updated) };
-  } finally {
-    lock.releaseLock();
-  }
 }
 
 /* ============ 입금 알림 → 자동 입금확인 ============ */
@@ -349,7 +269,7 @@ function confirmRow_(sh, rowNum) {
   cs.appendRow(['', r[COL['주문번호']], r[COL['주문일시']], now, safe_(r[COL['이름(입금자)']]),
     "'" + r[COL['전화번호']], r[COL['우편번호']] ? "'" + r[COL['우편번호']] : '', safe_(r[COL['주소']]), r[COL['주문상품']],
     r[COL['수량합계']], r[COL['총금액']], safe_(r[COL['요청사항']]), r[COL['발송/픽업일']] ? "'" + r[COL['발송/픽업일']] : '',
-    r[COL['수령방법']] || '택배', r[COL['픽업시간']] ? "'" + r[COL['픽업시간']] : '', '']);
+    r[COL['수령방법']] || '택배', r[COL['픽업시간']] ? "'" + r[COL['픽업시간']] : '']);
 
   // 주문일시 순으로 정렬하고 순번 다시 매기기
   const n = cs.getLastRow() - 1;

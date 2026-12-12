@@ -231,11 +231,7 @@ input[readonly] { background: #f6f1ea; }
 .check-sec .row span:first-child { color: var(--muted); flex: none; }
 .check-sec .row span:last-child { text-align: right; word-break: keep-all; overflow-wrap: anywhere; }
 .edit-note { font-size: .82rem; color: var(--muted); margin: 10px 0 0; }
-.edit-form { margin-top: 10px; }
-.edit-form .btns { display: flex; gap: 8px; margin-top: 12px; }
-.edit-form .btns .btn { flex: 1; }
 .bank .btn { flex: none; white-space: nowrap; }
 .check-item .bank strong { font-size: .95rem; }
-.msg-ok { background: var(--green-soft); color: var(--green); border-radius: 10px; padding: 10px 12px; font-size: .9rem; margin: 10px 0 0; }
 
 footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 24px 16px; position: relative; z-index: 1; }
