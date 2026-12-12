@@ -85,10 +85,8 @@ main { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding
 }
 
 /* 상품 */
-/* 상품 목록: 한 줄에 2개(넓은 화면 3개), 마지막 줄에 남은 상품은 가운데로 */
-.products { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 16px; }
-.product { display: flex; flex-direction: column; padding: 0; overflow: hidden; margin: 0; flex: 0 0 calc(50% - 6px); min-width: 0; }
-@media (min-width: 660px) { .product { flex-basis: calc((100% - 24px) / 3); } }
+.products { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, calc(50% - 6px)), 1fr)); gap: 12px; margin-bottom: 16px; }
+.product { display: flex; flex-direction: column; padding: 0; overflow: hidden; margin: 0; }
 .product .thumb {
   aspect-ratio: 1 / 1; display: grid; place-items: center; font-size: 56px;
   background: radial-gradient(circle at 50% 40%, #fff 0%, var(--green-soft) 100%);
