@@ -139,7 +139,11 @@
   }
   const dateRule = () => (isPickup() ? C.pickup : C.shipDate);
   const dateWord = () => (isPickup() ? "픽업 날짜" : "택배 발송 날짜");
+  // closeAt(한국 시간 "YYYY-MM-DD HH:mm")이 지나면 마감 → 고를 수 있는 날짜 없음
+  const kstNow = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 16).replace("T", " ");
+  const isClosed = () => !!dateRule().closeAt && kstNow() >= dateRule().closeAt;
   function shipRange() {
+    if (isClosed()) return { first: "9999-12-31", last: dateRule().lastDate };
     return { first: ymd(addDays(kstToday(), dateRule().leadDays)), last: dateRule().lastDate };
   }
   let shipDate = "";
@@ -172,7 +176,8 @@
     $("#shipCard").classList.remove("need");
     const word = isPickup() ? "픽업일" : "발송일";
     picked.innerHTML = !open.length
-      ? `지금은 선택할 수 있는 ${word}이 없어요.`
+      ? isClosed() ? (isPickup() ? "매장 픽업 주문이 마감되었어요." : "택배 주문이 마감되었어요. 위에서 <b>매장 픽업</b>을 선택해 주세요.")
+        : `지금은 선택할 수 있는 ${word}이 없어요.`
       : shipDate
         ? `선택한 ${word}: <b>${shipLabel(shipDate)}</b>`
         : `${word}을 선택해 주세요 (${shipLabel(open[0])} ~ ${shipLabel(open[open.length - 1])}${closedDays.length ? ", 토·일 제외" : ""})`;
@@ -280,6 +285,7 @@
     const NO_TIME = "픽업 시간을 적어 주세요.";
     const problem =
       !count() ? "담은 쿠키가 없어요." :
+      isClosed() ? (isPickup() ? "매장 픽업 주문이 마감되었어요." : "택배 주문이 마감되었어요. 매장 픽업으로 주문해 주세요.") :
       !shipDate ? NO_DATE :
       isPickup() && !pickupTime ? NO_TIME :
       !f.name.trim() ? "이름(입금자 성명)을 입력해 주세요." :

@@ -18,7 +18,7 @@ const PRODUCTS = {
 
 const SHIPPING = { base: 3500, jeju: 4500, freeOver: 100000 };
 // 택배 발송일 선택 범위: 주문일(한국 시간) + leadDays 일 ~ lastDate  (config.js 의 shipDate 와 똑같이)
-const SHIP_DATE = { leadDays: 1, lastDate: '2026-12-21', closedDays: [0, 6] }; // closedDays: 발송 안 하는 요일 (0=일, 6=토)
+const SHIP_DATE = { leadDays: 1, closeAt: '2026-12-20 18:00', lastDate: '2026-12-21', closedDays: [0, 6] }; // closedDays: 발송 안 하는 요일 (0=일, 6=토)
 // 매장 픽업: 픽업일 범위 (config.js 의 pickup 과 똑같이). 픽업은 배송비 0원, 주소 대신 픽업 시간 필수
 const PICKUP = { place: '진주시 도동천로 35, 1층 빵빵상점', leadDays: 3, lastDate: '2026-12-25', closedDays: [] };
 const TZ = 'Asia/Seoul';
@@ -133,6 +133,10 @@ function checkShipDate_(s, rule) {
   rule = rule || SHIP_DATE;
   const word = rule === PICKUP ? '픽업 날짜' : '택배 발송 날짜';
   const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  // closeAt(한국 시간 'YYYY-MM-DD HH:mm')이 지나면 주문 마감
+  if (rule.closeAt && Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm') >= rule.closeAt) {
+    throw new Error(rule === PICKUP ? '매장 픽업 주문이 마감되었어요.' : '택배 주문이 마감되었어요. 매장 픽업으로 주문해 주세요.');
+  }
   const first = addDays_(today, rule.leadDays);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || s < first || s > rule.lastDate) {
     throw new Error(word + '를 다시 선택해 주세요.');
