@@ -18,7 +18,7 @@ const PRODUCTS = {
 
 const SHIPPING = { base: 3500, jeju: 4500, freeOver: 100000 };
 // 택배 발송일 선택 범위: 주문일(한국 시간) + leadDays 일 ~ lastDate  (config.js 의 shipDate 와 똑같이)
-const SHIP_DATE = { leadDays: 3, lastDate: '2026-12-21', closedDays: [0, 6] }; // closedDays: 발송 안 하는 요일 (0=일, 6=토)
+const SHIP_DATE = { leadDays: 1, lastDate: '2026-12-21', closedDays: [0, 6] }; // closedDays: 발송 안 하는 요일 (0=일, 6=토)
 // 매장 픽업: 픽업일 범위 (config.js 의 pickup 과 똑같이). 픽업은 배송비 0원, 주소 대신 픽업 시간 필수
 const PICKUP = { place: '진주시 도동천로 35, 1층 빵빵상점', leadDays: 3, lastDate: '2026-12-25', closedDays: [] };
 const TZ = 'Asia/Seoul';
