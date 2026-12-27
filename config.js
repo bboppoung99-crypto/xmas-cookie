@@ -25,12 +25,13 @@ window.SHOP_CONFIG = {
     freeOver: 100000, // 이 금액 이상이면 무료 배송
   },
 
-  // 택배 발송일 선택 (주문일로부터 leadDays 일 뒤 ~ lastDate 까지 하루 선택)
+  // 택배 발송일 선택 (주문일로부터 leadDays 일 뒤(firstDate 가 있으면 그날부터) ~ lastDate 까지 하루 선택)
   //  ⚠️ apps-script/Code.gs 의 SHIP_DATE 와 똑같이 맞춰주세요
   shipDate: {
     leadDays: 1,
-    closeAt: "2026-12-20 18:00", // 이 시간(한국 시간)이 지나면 택배 주문 마감. 마감 없으면 이 줄 삭제 (Code.gs 의 SHIP_DATE 도 같이)
-    lastDate: "2026-12-21",
+    firstDate: "2026-12-29", // 이 날짜보다 빠른 발송일은 못 고름. 필요 없으면 이 줄 삭제
+    closeAt: "2026-12-29 00:00", // 이 시간(한국 시간)이 되면 택배 주문 마감 (= 12/28 밤 11:59까지 주문 가능). 마감 없으면 이 줄 삭제
+    lastDate: "2026-12-31",
     closedDays: [0, 6], // 발송 안 하는 요일 (0=일, 6=토)
   },
 

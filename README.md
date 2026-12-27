@@ -112,7 +112,7 @@ cookie-shop/
 ## 기념일마다 바꾸는 법 (예: 발렌타인데이)
 
 1. `config.js` – `seasonTitle`, `seasonSubtitle`, `products` 수정
-   - 택배 발송일 선택 범위: `config.js` 의 `shipDate`(주문일+leadDays 일 ~ lastDate)와 `Code.gs` 의 `SHIP_DATE` 를 같이 수정
+   - 택배 발송일 선택 범위: `config.js` 의 `shipDate`(주문일+leadDays 일 또는 firstDate ~ lastDate, closeAt 이 되면 주문 마감)와 `Code.gs` 의 `SHIP_DATE` 를 같이 수정
    - 매장 픽업 장소·날짜 범위: `config.js` 의 `pickup` 과 `Code.gs` 의 `PICKUP` 을 같이 수정 (주소 끝 `#pickup` 링크는 픽업이 미리 선택된 채로 열림)
 2. `Code.gs` – `PRODUCTS` 를 `config.js` 와 **같은 id·가격**으로 수정 → 새 버전 배포
    (최종 금액은 서버 기준으로 계산돼서, 사이트에서 가격을 조작해도 막혀요)
